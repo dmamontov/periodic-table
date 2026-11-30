@@ -1,0 +1,142 @@
+name: periodic-prod
+
+x-runtime: &runtime
+  restart: unless-stopped
+  logging:
+    driver: local
+
+x-s3-client: &s3-client
+  AWS_REGION: ${AWS_REGION:-us-east-1}
+  AWS_SHARED_CREDENTIALS_FILE: /run/secrets/aws_credentials
+  AWS_EC2_METADATA_DISABLED: "true"
+  S3_BUCKET: ${S3_BUCKET:-catalog}
+  S3_ENDPOINT: ${S3_ENDPOINT:-http://s3:8333}
+  S3_PATH_STYLE: ${S3_PATH_STYLE:-true}
+
+services:
+  web:
+    <<: *runtime
+    image: periodic-table-web:${CATALOG_IMAGE_TAG:?Set CATALOG_IMAGE_TAG}
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      target: production
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3003}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [front]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  api:
+    <<: *runtime
+    image: periodic-table-api:${CATALOG_IMAGE_TAG:?Set CATALOG_IMAGE_TAG}
+    build:
+      context: ../..
+      dockerfile: apps/backend/Dockerfile
+      target: production
+    environment:
+      <<: *s3-client
+      DATABASE_URL: postgres://catalog_reader@postgres:5432/catalog?sslmode=disable
+      DATABASE_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - source: postgres_reader
+        target: postgres_password
+      - source: s3_reader
+        target: aws_credentials
+    depends_on:
+      catalog-init:
+        condition: service_completed_successfully
+    networks: [front, data]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  catalog-init:
+    image: periodic-table-bootstrap:${CATALOG_IMAGE_TAG:?Set CATALOG_IMAGE_TAG}
+    build:
+      context: ../..
+      dockerfile: apps/backend/Dockerfile
+      target: bootstrap
+    environment:
+      <<: *s3-client
+      DATABASE_URL: postgres://catalog_owner@postgres:5432/catalog?sslmode=disable
+      DATABASE_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - source: postgres_owner
+        target: postgres_password
+      - source: s3_writer
+        target: aws_credentials
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3:
+        condition: service_healthy
+    networks: [data]
+    logging:
+      driver: local
+
+  postgres:
+    <<: *runtime
+    image: postgres:17.11-alpine
+    environment:
+      POSTGRES_DB: catalog
+      POSTGRES_USER: catalog_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_owner
+    secrets: [postgres_owner, postgres_reader]
+    volumes:
+      - type: bind
+        source: ${CATALOG_DATA_DIR:?Set CATALOG_DATA_DIR}/postgres
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/20-catalog-reader.sh:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "catalog_owner", "-d", "catalog"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  s3:
+    <<: *runtime
+    image: chrislusf/seaweedfs:4.48
+    command: ["mini", "-dir=/data", "-bucket=catalog", "-s3.config=/run/secrets/s3_config", "-master.telemetry=false", "-webdav=false", "-admin.ui=false"]
+    secrets: [s3_config]
+    volumes:
+      - type: bind
+        source: ${CATALOG_DATA_DIR:?Set CATALOG_DATA_DIR}/s3
+        target: /data
+        bind:
+          create_host_path: false
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -S -O /dev/null http://127.0.0.1:8333/ 2>&1 | grep -q HTTP/"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+networks:
+  front:
+  data:
+
+secrets:
+  postgres_owner:
+    file: ${CATALOG_SECRETS_DIR:?Set CATALOG_SECRETS_DIR}/postgres-owner
+  postgres_reader:
+    file: ${CATALOG_SECRETS_DIR:?Set CATALOG_SECRETS_DIR}/postgres-reader
+  s3_writer:
+    file: ${CATALOG_SECRETS_DIR:?Set CATALOG_SECRETS_DIR}/s3-writer.aws
+  s3_reader:
+    file: ${CATALOG_SECRETS_DIR:?Set CATALOG_SECRETS_DIR}/s3-reader.aws
+  s3_config:
+    file: ${CATALOG_SECRETS_DIR:?Set CATALOG_SECRETS_DIR}/seaweedfs.json

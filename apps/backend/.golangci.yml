@@ -1,0 +1,29 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - contextcheck
+    - errorlint
+    - gocritic
+    - gosec
+    - govet
+    - ineffassign
+    - lll
+    - nilerr
+    - nlreturn
+    - noctx
+    - staticcheck
+    - unused
+    - wsl_v5
+  settings:
+    lll:
+      line-length: 140
+  exclusions:
+    generated: strict
+
+formatters:
+  enable: [gofmt, goimports]
+  exclusions:
+    generated: strict

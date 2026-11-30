@@ -1,0 +1,84 @@
+name: periodic-local
+
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      target: production
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3003}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ../..
+      dockerfile: apps/backend/Dockerfile
+      target: production
+    environment:
+      DATABASE_URL: postgres://catalog_reader:local-catalog-reader@postgres:5432/catalog?sslmode=disable
+      S3_ENDPOINT: http://s3:8333
+      S3_BUCKET: catalog
+      S3_PATH_STYLE: "true"
+      AWS_ACCESS_KEY_ID: local-catalog-reader
+      AWS_SECRET_ACCESS_KEY: local-reader-secret-only-for-compose
+    depends_on:
+      catalog-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  catalog-init:
+    build:
+      context: ../..
+      dockerfile: apps/backend/Dockerfile
+      target: bootstrap
+    environment:
+      DATABASE_URL: postgres://catalog_owner:local-catalog-owner@postgres:5432/catalog?sslmode=disable
+      S3_ENDPOINT: http://s3:8333
+      S3_BUCKET: catalog
+      S3_PATH_STYLE: "true"
+      AWS_ACCESS_KEY_ID: local-catalog-writer
+      AWS_SECRET_ACCESS_KEY: local-writer-secret-only-for-compose
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17.11-alpine
+    environment:
+      POSTGRES_DB: catalog
+      POSTGRES_USER: catalog_owner
+      POSTGRES_PASSWORD: local-catalog-owner
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres.sql:/docker-entrypoint-initdb.d/20-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --host=127.0.0.1 --username=catalog_owner --dbname=catalog"]
+      interval: 2s
+      retries: 15
+
+  s3:
+    image: chrislusf/seaweedfs:4.48
+    command: ["mini", "-dir=/data", "-bucket=catalog", "-s3.config=/etc/seaweedfs/s3.json", "-master.telemetry=false", "-webdav=false", "-admin.ui=false"]
+    volumes:
+      - s3data:/data
+      - ./s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -S -O /dev/null http://127.0.0.1:8333/ 2>&1 | grep -q HTTP/"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  pgdata:
+  s3data:

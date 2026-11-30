@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package catalog.v1;
+
+option go_package = "github.com/dmamontov/periodic-table/apps/backend/gen/catalog/v1;catalogv1";
+
+service CatalogService {
+  rpc GetCatalogVersion(GetCatalogVersionRequest) returns (GetCatalogVersionResponse);
+  rpc GetCatalogSnapshot(GetCatalogSnapshotRequest) returns (GetCatalogSnapshotResponse);
+}
+
+message GetCatalogVersionRequest {}
+
+message GetCatalogVersionResponse {
+  string version = 1;
+}
+
+message GetCatalogSnapshotRequest {
+  string version = 1;
+}
+
+message GetCatalogSnapshotResponse {
+  string version = 1;
+  repeated Element elements = 2;
+  repeated CollectionEntry collection = 3;
+  repeated WishlistEntry wishlist = 4;
+  repeated Media media = 5;
+}
+
+message LocalizedName {
+  string ru = 1;
+  string en = 2;
+  string zh = 3;
+}
+
+message Element {
+  uint32 number = 1;
+  string symbol = 2;
+  LocalizedName name = 3;
+  // Versioned legacy scientific representations retain nulls and display precision.
+  bytes base_json = 4;
+  bytes detail_json = 5;
+}
+
+message CollectionEntry {
+  string symbol = 1;
+  bytes sample_json = 2;
+}
+
+message WishlistEntry {
+  string symbol = 1;
+  bytes candidates_json = 2;
+}
+
+enum MediaKind {
+  MEDIA_KIND_UNSPECIFIED = 0;
+  MEDIA_KIND_ELEMENT_IMAGE = 1;
+  MEDIA_KIND_OPTICAL_SPECTRUM = 2;
+  MEDIA_KIND_CRYSTAL_GRID = 3;
+  MEDIA_KIND_GAMMA_SPECTRUM = 4;
+}
+
+message Media {
+  MediaKind kind = 1;
+  string logical_id = 2;
+  string sha256 = 3;
+  uint32 size = 4;
+  string content_type = 5;
+}

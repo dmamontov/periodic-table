@@ -1,0 +1,21 @@
+{
+  "name": "periodic-table-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@10.17.1",
+  "scripts": {
+    "dev": "pnpm --dir apps/web run dev",
+    "build": "go run ./apps/backend/cmd/periodic sitemap && pnpm --dir apps/web run build",
+    "preview": "pnpm --dir apps/web run preview",
+    "typecheck": "pnpm --dir apps/web run typecheck",
+    "lint": "pnpm --dir apps/web run lint",
+    "lint:fix": "pnpm --dir apps/web run lint:fix",
+    "test": "pnpm --dir apps/web run test",
+    "test:coverage": "pnpm --dir apps/web run test:coverage",
+    "check": "pnpm --dir apps/web run check",
+    "cli": "go run ./apps/backend/cmd/periodic",
+    "data:spectrum:convert": "go run ./apps/backend/cmd/periodic spectrum",
+    "data:collection:edit": "go run ./apps/backend/cmd/periodic collection",
+    "data:seed:export": "go run ./apps/backend/cmd/periodic catalog seed"
+  }
+}

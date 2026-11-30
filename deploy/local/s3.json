@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "catalog-writer",
+      "credentials": [{"accessKey": "local-catalog-writer", "secretKey": "local-writer-secret-only-for-compose"}],
+      "actions": ["Admin"]
+    },
+    {
+      "name": "catalog-reader",
+      "credentials": [{"accessKey": "local-catalog-reader", "secretKey": "local-reader-secret-only-for-compose"}],
+      "actions": ["Read:catalog"]
+    }
+  ]
+}
