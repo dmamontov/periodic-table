@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 
-repo_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+e2e_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+repo_dir=$(CDPATH= cd -- "$e2e_dir/../.." && pwd)
 compose() {
   docker compose -f "$repo_dir/deploy/local/docker-compose.yml" "$@"
 }
@@ -83,7 +84,7 @@ compose run -T --rm --no-deps catalog-init migrate
 test "$(current)" = "$initial"
 
 restore=true
-node scripts/catalog-browser-fixture.mjs "$test_root/spectrum.xml"
+node "$e2e_dir/catalog-browser-fixture.mjs" "$test_root/spectrum.xml"
 
 sample_answers() {
   printf '%s\n' metal glassVial 'Browser smoke sample' '' '~123' '' 2000-01-02 238 primary /fixture/spectrum.xml y
@@ -162,7 +163,7 @@ if [ "${1:-}" = --fresh ]; then
   rejects_update "UPDATE wishlist_entries SET symbol = 'He'" wishlist_entries_wishlist_fkey
 fi
 
-SPECTRUM_ID="$spectrum_id" node scripts/catalog-browser-smoke.mjs
+SPECTRUM_ID="$spectrum_id" node "$e2e_dir/catalog-browser-smoke.mjs"
 
 TEST_CATALOG_VERSION="$version" TEST_SPECTRUM_ID="$spectrum_id" node --input-type=module <<'NODE'
 import assert from 'node:assert/strict';

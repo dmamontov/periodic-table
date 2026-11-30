@@ -52,7 +52,7 @@ test-e2e:
 	project="periodic-e2e-$$(date +%s)-$$$$"; \
 	trap '$(LOCAL_COMPOSE) -p "$$project" down --volumes --rmi local' EXIT; \
 	COMPOSE_PROJECT_NAME="$$project" WEB_PORT="$(TEST_WEB_PORT)" \
-		SITE_URL="http://localhost:$(TEST_WEB_PORT)" sh scripts/catalog-compose-test.sh --fresh
+		SITE_URL="http://localhost:$(TEST_WEB_PORT)" sh tests/e2e/catalog-compose-test.sh --fresh
 
 prod-config:
 	$(PROD_COMPOSE) config --quiet

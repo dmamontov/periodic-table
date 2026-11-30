@@ -75,6 +75,6 @@ jobs:
           node-version: 22
       - run: npm install --prefix "$RUNNER_TEMP/catalog-browser" --no-save playwright@1.56.1
       - run: '"$RUNNER_TEMP/catalog-browser/node_modules/.bin/playwright" install --with-deps chromium'
-      - run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/catalog-browser/node_modules/playwright" sh scripts/catalog-compose-test.sh --fresh
+      - run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/catalog-browser/node_modules/playwright" sh tests/e2e/catalog-compose-test.sh --fresh
       - if: failure()
         run: docker compose -f deploy/local/docker-compose.yml logs --no-color

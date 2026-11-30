@@ -75,7 +75,7 @@ export COMPOSE_PROJECT_NAME=periodic-browser-test WEB_PORT=3303
 export SITE_URL=http://localhost:3303
 export PLAYWRIGHT_MODULE="$browser_tools/node_modules/playwright"
 
-sh scripts/catalog-compose-test.sh --fresh
+sh tests/e2e/catalog-compose-test.sh --fresh
 docker compose -f deploy/local/docker-compose.yml down --volumes
 unset COMPOSE_PROJECT_NAME WEB_PORT SITE_URL PLAYWRIGHT_MODULE
 ```
@@ -145,7 +145,7 @@ install -m 0600 deploy/prod/env.example /etc/periodic/compose.env
 ```dotenv
 CATALOG_DATA_DIR=/srv/data/periodic-table
 CATALOG_SECRETS_DIR=/etc/periodic/secrets
-CATALOG_IMAGE_TAG=v1.0.4
+CATALOG_IMAGE_TAG=v1.0.5
 WEB_PORT=3003
 ```
 
