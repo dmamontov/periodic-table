@@ -55,7 +55,7 @@ test('downloads the catalog over gRPC-Web and opens the collection offline', asy
     const downloadLink = element.getByRole('link', { name: 'Скачать', exact: true }).first();
     await expect(downloadLink).toHaveAttribute('href', /^\/media\/[0-9a-f]{64}$/);
     const canonical = await downloadLink.evaluate((link: HTMLAnchorElement) => link.pathname);
-    const fixtureXml = await readFile(new URL('../../backend/tests/fixtures/spectrum.xml', import.meta.url), 'utf8');
+    const fixtureXml = await readFile(new URL('../../../backend/tests/fixtures/spectrum.xml', import.meta.url), 'utf8');
     for (const path of [canonical, `/collection-spectra/${spectrumId}.xml`]) {
       const data = await element.evaluate(async (href) => {
         const response = await fetch(href);

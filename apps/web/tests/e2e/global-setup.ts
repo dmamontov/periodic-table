@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type FullConfig } from '@playwright/test';
 
-const composeFile = fileURLToPath(new URL('../../../deploy/local/docker-compose.yml', import.meta.url));
-const fixtures = fileURLToPath(new URL('../../backend/tests/fixtures/', import.meta.url));
+const composeFile = fileURLToPath(new URL('../../../../deploy/local/docker-compose.yml', import.meta.url));
+const fixtures = fileURLToPath(new URL('../../../backend/tests/fixtures/', import.meta.url));
 
 export default function globalSetup(config: FullConfig): () => void {
   const projectConfig = config.projects[0];

@@ -1,10 +1,10 @@
-**English** · [Русский](docs/README.ru.md) · [简体中文](docs/README.zh.md)
+**English** · [Русский](docs/ru/README.md) · [简体中文](docs/zh/README.md)
 
 # Periodic Table of Elements
 
 Explore all 118 elements, from physical properties and isotopes to crystal structures and production maps. Keep a collection of physical samples with acquisition history and RadiaCode gamma spectra. The site works offline after the first complete download and supports English, Russian and Simplified Chinese.
 
-[Live demo](https://periodic.mamontov.tech) · [Maintainer guide](docs/catalog-deployment.md)
+[Live demo](https://periodic.mamontov.tech) · [Maintainer guide](docs/README.md)
 
 <table>
 <tr>
@@ -28,7 +28,7 @@ Open [http://localhost:3003](http://localhost:3003). The local stack starts ngin
 
 ## Commands
 
-Install Node.js, pnpm and Go to run the build and local checks. See the [prerequisites](docs/catalog-deployment.md#run-locally) for versions.
+Install Node.js, pnpm and Go to run the build and local checks. See the [local development guide](docs/en/development.md) for versions.
 
 | Command | Purpose |
 |---|---|
@@ -43,7 +43,7 @@ Install Node.js, pnpm and Go to run the build and local checks. See the [prerequ
 
 ## Documentation
 
-- [Maintainer guide](docs/catalog-deployment.md) ([Русский](docs/catalog-deployment.ru.md), [简体中文](docs/catalog-deployment.zh.md)). Run and test the site, edit collection and wishlist entries, deploy to your server, move S3 objects, or restore backups.
+- [Run locally](docs/en/development.md) · [Run the tests](docs/en/testing.md) · [Edit the collection and wishlist](docs/en/collection.md) · [Deploy on one Linux server](docs/en/deployment.md) · [All guides](docs/README.md)
 - [Local Compose](deploy/local/docker-compose.yml) and [production Compose](deploy/prod/docker-compose.yml). The server configuration uses file-mounted secrets and paths on your data disk.
 - [Vue and nginx](apps/web), [Go backend, CLI and migrations](apps/backend), and [gRPC-Web contract](proto).
 
