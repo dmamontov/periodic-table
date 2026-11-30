@@ -10,12 +10,7 @@ import { localeMessages } from '../../../src/locales';
 import { mountComponent } from '../../helpers/mountComponent';
 import { createTestRouter } from '../../helpers/testRouter';
 
-// CollectionPanel eagerly imports CollectionGammaSpectrum.vue / CollectionHistoryRow.vue (which itself
-// pulls in ElementCollectionHistoryModal.vue) at module load time, all of which touch src/data and
-// src/data/collection - mocked out with a synthetic, mutable fixture set so no test here ever touches
-// the real personal collection. `elements`/`wishlist` are mutated in place (not reassigned) between
-// tests so CollectionPanel's own setup(), which re-derives everything from them on every mount, sees
-// the right scenario per test.
+// Mutate these synthetic fixtures in place before each mount so the panel sees the selected samples.
 const { ELEMENTS, WISHLIST } = vi.hoisted(() => {
   const elements: Element[] = [];
   const wishlist: Record<string, WishlistEntry[]> = {};
@@ -30,6 +25,7 @@ vi.mock('../../../src/data', () => ({
     { id: 'noble-gas', color: '#8800ff' },
   ],
   elements: ELEMENTS,
+  wishlist: WISHLIST,
   collectionSpectrumFilenames: {},
   storedElementDetails: {},
 }));
@@ -50,11 +46,10 @@ vi.mock('../../../src/utils/element/detail', () => ({
   getElementDecayMode: () => undefined,
 }));
 
-vi.mock('../../../src/data/collection', () => ({
+vi.mock('../../../src/data/siteConfig', () => ({
   collectionName: 'Test Collection',
   siteTitle: 'Test Site',
   siteUrl: 'https://test.example',
-  wishlist: WISHLIST,
 }));
 
 function fullElements(): Element[] {

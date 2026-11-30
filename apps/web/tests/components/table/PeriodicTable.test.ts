@@ -10,7 +10,7 @@ import { mountComponent } from '../../helpers/mountComponent';
 
 // vi.mock is hoisted above all top-level code in this file, so these fixtures - referenced inside the
 // mock factories below - must go through vi.hoisted() to survive that hoist.
-const { H, FE, HE, MAIN_ELEMENTS, F_BLOCK_ELEMENTS, ALL_ELEMENTS } = vi.hoisted(() => {
+const { H, FE, HE, LA, AC, MAIN_ELEMENTS, F_BLOCK_ELEMENTS, ALL_ELEMENTS } = vi.hoisted(() => {
   const h = { number: 1, symbol: 'H', row: 1, col: 1, group: 1, category: 'nonmetal', inCollection: false };
   const fe = { number: 26, symbol: 'Fe', row: 4, col: 8, group: 8, category: 'transition', inCollection: true };
   const he = { number: 2, symbol: 'He', row: 1, col: 18, group: 18, category: 'noble-gas', inCollection: false };
@@ -23,6 +23,8 @@ const { H, FE, HE, MAIN_ELEMENTS, F_BLOCK_ELEMENTS, ALL_ELEMENTS } = vi.hoisted(
     H: h,
     FE: fe,
     HE: he,
+    LA: la,
+    AC: ac,
     MAIN_ELEMENTS: mainElements,
     F_BLOCK_ELEMENTS: fBlockElements,
     ALL_ELEMENTS: allElements,
@@ -43,6 +45,8 @@ vi.mock('../../../src/data', () => ({
   ],
   mainElements: MAIN_ELEMENTS,
   fBlockElements: F_BLOCK_ELEMENTS,
+  lanthanides: [LA],
+  actinides: [AC],
 }));
 
 vi.mock('../../../src/utils/element/lookup', () => ({
@@ -62,7 +66,7 @@ vi.mock('../../../src/utils/element/layout', () => ({
   getCellBorderRadius: () => undefined,
 }));
 
-vi.mock('../../../src/data/collection', () => ({
+vi.mock('../../../src/data/siteConfig', () => ({
   siteTitle: 'Test Site',
   siteUrl: 'https://test.example',
 }));
@@ -84,10 +88,7 @@ vi.mock('../../../src/components/element/ElementSidebar.vue', () => ({
 
 const { default: PeriodicTable } = await import('../../../src/components/table/PeriodicTable.vue');
 
-// PeriodicTable loads ElementSidebar via defineAsyncComponent(() => import(...)), which - even under
-// shallow mount - actually invokes the dynamic import() and would evaluate ElementSidebar.vue's own
-// real src/data/collection dependencies. An explicit global stub replaces it before that loader ever
-// runs, so ElementSidebar.vue's module is never touched; it also has its own dedicated test file.
+// Stub the sidebar in table tests that do not exercise the async component loader.
 const ElementSidebarStub = defineComponent({
   name: 'ElementSidebar',
   props: { element: { type: Object, default: null } },

@@ -3,15 +3,12 @@ import { nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import { withSetup } from '../helpers/withSetup';
 
-// getSymbolByNumber (via tElement) and collectionName (via the collectionName computed) both come from
-// src/utils/element/lookup / src/data/collection, which eagerly loads the real personal collection -
-// mocked out here so this file never touches it. The ru/en/zh translation dictionaries are static,
-// non-personal data and are used for real throughout.
+// Exercise the real translation dictionaries with a small symbol lookup and a translated collection name.
 vi.mock('../../src/utils/element/lookup', () => ({
   getSymbolByNumber: (number: number) => (number === 1 ? 'H' : number === 999 ? 'Xx' : null),
 }));
 
-vi.mock('../../src/data/collection', () => ({
+vi.mock('../../src/data/siteConfig', () => ({
   collectionName: { ru: 'Моя коллекция', en: 'My collection', zh: '我的收藏' },
 }));
 

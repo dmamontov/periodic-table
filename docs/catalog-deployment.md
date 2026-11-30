@@ -160,7 +160,7 @@ Edit `/etc/periodic/compose.env` to match your host.
 ```dotenv
 CATALOG_DATA_DIR=/srv/data/periodic-table
 CATALOG_SECRETS_DIR=/etc/periodic/secrets
-CATALOG_IMAGE_TAG=v1.0.1
+CATALOG_IMAGE_TAG=v1.0.2
 WEB_PORT=3003
 ```
 

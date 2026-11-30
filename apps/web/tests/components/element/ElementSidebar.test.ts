@@ -29,7 +29,7 @@ vi.mock('../../../src/utils/element/detailSections', () => ({
   parseOxidationStates: vi.fn(() => null),
 }));
 
-vi.mock('../../../src/data/collection', () => ({
+vi.mock('../../../src/data/siteConfig', () => ({
   siteTitle: 'Periodic Table',
   siteUrl: 'https://test.example',
 }));

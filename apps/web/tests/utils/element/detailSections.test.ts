@@ -6,22 +6,11 @@ import {
   type SectionEmptyContext,
 } from '../../../src/utils/element/detailSections';
 import { localeMessages } from '../../../src/locales';
-import { hasElementSpectrum } from '../../../src/utils/element/assets';
 import type { Element } from '../../../src/types/element/element';
 import type { ElementDetail } from '../../../src/types/element/detail';
 import type { DetailSection } from '../../../src/types/element/section';
 
 const messages = localeMessages.ru;
-
-function findNumberWithSpectrum(): number {
-  for (let n = 1; n <= 118; n++) if (hasElementSpectrum(n)) return n;
-  throw new Error('No element with a spectrum found in test data');
-}
-
-function findNumberWithoutSpectrum(): number {
-  for (let n = 1; n <= 118; n++) if (!hasElementSpectrum(n)) return n;
-  throw new Error('Every element has a spectrum in test data');
-}
 
 function makeElement(overrides: Partial<Element> = {}): Element {
   return {
@@ -328,8 +317,8 @@ describe('buildElementSections', () => {
   });
 
   it('shows an image prop for an element with a real emission spectrum, and none for one without', () => {
-    const withNumber = findNumberWithSpectrum();
-    const withoutNumber = findNumberWithoutSpectrum();
+    const withNumber = 1;
+    const withoutNumber = 2;
 
     const withSections = buildElementSections(
       { ...FULL_DETAIL, number: withNumber },

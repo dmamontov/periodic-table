@@ -1,5 +1,5 @@
 import { computed, inject, ref, watch, type App, type InjectionKey } from 'vue';
-import { collectionName as collectionNameConfig } from '../data/collection';
+import { collectionName as collectionNameConfig } from '../data/siteConfig';
 import { getSymbolByNumber } from '../utils/element/lookup';
 import { resolveLocalizedLabel } from '../utils/localizedLabel';
 import { readStorage, writeStorage } from '../utils/storage';

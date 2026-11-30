@@ -21,7 +21,7 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') close();
 }
 
-defineExpose({ isOpen, open, close, toggle });
+defineExpose({ open, close });
 </script>
 
 <template>

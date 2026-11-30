@@ -3,10 +3,8 @@ import { initializeCatalog } from './catalog/current';
 import { catalogClient } from './catalog/network';
 import { fetchCatalog, readOfflineCatalog, synchronizeCatalog } from './catalog/offline';
 import { initPwaUpdates } from './pwa';
-import { initPwaStandalone } from './utils/pwaStandalone';
 
 async function start() {
-  initPwaStandalone();
   initPwaUpdates();
   const root = document.documentElement;
   const offline = await readOfflineCatalog().catch(() => null);

@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { Element } from '../../types/element/element';
-import { allCategories, fBlockElements, mainElements } from '../../data';
+import { actinides, allCategories, fBlockElements, lanthanides, mainElements } from '../../data';
 import { getElementBySymbol, getElementRouteSymbol } from '../../utils/element/lookup';
 import { getElementPeriod, getTopRowByCol, isColumnHead } from '../../utils/element/layout';
 import {
@@ -109,8 +109,6 @@ const heatmapIntensityByNumber = computed(() => {
 
 const heatmapActive = computed(() => selectedHeatmap.value != null);
 
-const lanthanides = fBlockElements.filter((el) => el.row === 8);
-const actinides = fBlockElements.filter((el) => el.row === 9);
 const topRowByCol = getTopRowByCol();
 
 /** Only ever called with a non-'all' category - every caller already early-returns for 'all' itself. */

@@ -31,7 +31,7 @@ import {
 import { getPubChemUrl } from '../external-links/pubchem';
 import { SECTION_COLORS } from '../../theme/colors';
 import { formatNucleusDurationDisplay } from '../heatmap';
-import { collectionName } from '../../data/collection';
+import { collectionName } from '../../data/siteConfig';
 import { resolveLocalizedLabel } from '../localizedLabel';
 import { isElementRadioactive, isElementWeaklyRadioactive } from './lookup';
 import { getElementSpectrumUrl } from './assets';

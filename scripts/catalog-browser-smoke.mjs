@@ -36,10 +36,19 @@ try {
 
   assert.ok(mediaResponses.length > 0, 'the first visit downloaded media');
   assert.equal(mediaResponses.filter((response) => response.status() === 429).length, 0, 'the first visit got no media throttling');
+  assert.equal(await home.locator('html').evaluate((html) => html.classList.contains('pwa-standalone')), false);
+  const invalidApi = await context.newPage();
+  assert.equal((await invalidApi.goto(new URL('/api/unknown', url).href)).status(), 404);
+  await invalidApi.close();
+
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { value: true });
+  });
   await context.setOffline(true);
   const element = await context.newPage();
   await element.goto(url + '/el/U');
   await element.waitForURL('**/element/u');
+  assert.equal(await element.locator('html').evaluate((html) => html.classList.contains('pwa-standalone')), true);
   await element.waitForFunction(() => {
     const image = document.querySelector('.element-sidebar__image');
     return image?.complete && image.naturalWidth > 0;

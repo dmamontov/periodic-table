@@ -47,6 +47,6 @@ registerRoute(
 
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL('/index.html'), {
-    denylist: [/^\/media\//, /^\/collection-spectra\//, /^\/catalog\.v1\./],
+    denylist: [/^\/api\//, /^\/media\//, /^\/collection-spectra\//, /^\/catalog\.v1\./],
   }),
 );

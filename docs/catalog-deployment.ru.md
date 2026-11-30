@@ -160,7 +160,7 @@ install -m 0600 deploy/prod/env.example /etc/periodic/compose.env
 ```dotenv
 CATALOG_DATA_DIR=/srv/data/periodic-table
 CATALOG_SECRETS_DIR=/etc/periodic/secrets
-CATALOG_IMAGE_TAG=v1.0.1
+CATALOG_IMAGE_TAG=v1.0.2
 WEB_PORT=3003
 ```
 

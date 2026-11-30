@@ -8,7 +8,7 @@ import { COLLECTION_COLOR, RADIOACTIVE_COLOR, WEAK_RADIOACTIVE_COLOR } from '../
 import { useElementDetail } from '../../composables/useElementDetail';
 import { getElementImageUrl, getGridStructureImageUrlByNum, hasElementImage } from '../../utils/element/assets';
 import { getElementRouteSymbol, isElementRadioactive, isElementWeaklyRadioactive } from '../../utils/element/lookup';
-import { siteTitle, siteUrl } from '../../data/collection';
+import { siteTitle, siteUrl } from '../../data/siteConfig';
 import { formatCollectionSampleLabel } from '../../utils/collection/labels';
 import { resolveLocalizedLabel } from '../../utils/localizedLabel';
 import { buildElementSections, isSectionEmpty, parseOxidationStates } from '../../utils/element/detailSections';
@@ -16,10 +16,10 @@ import { buildGhsDisplay, buildNfpaDisplay, formatElementSymbol } from '../../ut
 import { formatSpectrumOriginHtml } from '../../utils/element/isotopes';
 import { getWikipediaUrl } from '../../utils/external-links/wikipedia';
 import { getYouTubeUrl } from '../../utils/external-links/youtube';
-import wikiIconWhite from '../../assets/icons/wiki-icon.svg';
-import wikiIconDark from '../../assets/icons/wiki-icon-dark.svg';
-import youtubeIcon from '../../assets/icons/youtube-icon.svg';
-import youtubeIconWhite from '../../assets/icons/youtube-icon-white.svg';
+import wikiIconWhite from '../../assets/images/wiki-icon.svg';
+import wikiIconDark from '../../assets/images/wiki-icon-dark.svg';
+import youtubeIcon from '../../assets/images/youtube-icon.svg';
+import youtubeIconWhite from '../../assets/images/youtube-icon-white.svg';
 import CollapsibleSection from '../common/CollapsibleSection.vue';
 import DrawerShell from '../common/DrawerShell.vue';
 import Badge from '../common/Badge.vue';

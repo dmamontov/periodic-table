@@ -8,6 +8,7 @@ import { catalog } from '../catalog/current';
 
 const { elements: rawElements, collection: myElements } = catalog;
 export const storedElementDetails: Record<string, StoredElementDetail> = catalog.details;
+export const wishlist = catalog.wishlist;
 
 export const allCategories: { id: CategoryId; color: string }[] = [
   { id: 'alkali', color: CATEGORY_COLORS.alkali },
@@ -34,7 +35,7 @@ export const elements: Element[] = rawElements.map((el) => {
   };
 });
 
-/** spectrumId → download filename, assembled from collection.ts — walks the live entry plus its history/alternates, not just the current sample. */
+/** Download filenames for spectra from current, historical and alternate samples. */
 export const collectionSpectrumFilenames: Record<string, LocalizedLabel> = Object.fromEntries(
   Object.values(myElements)
     .flatMap((entry) => [entry, ...(entry.history ?? []), ...(entry.alternates ?? [])])

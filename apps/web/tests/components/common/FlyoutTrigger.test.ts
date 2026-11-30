@@ -61,25 +61,15 @@ describe('FlyoutTrigger', () => {
     expect(wrapper.find('.flyout-trigger__panel').element.tagName).toBe('NAV');
   });
 
-  it('exposes open/close/toggle/isOpen for parent-driven control', async () => {
+  it('opens and closes when the parent calls its methods', async () => {
     const wrapper = mountComponent(FlyoutTrigger, { props: { toggleAriaLabel: 'Menu' } });
-    const exposed = wrapper.vm as unknown as {
-      isOpen: boolean;
-      open: () => void;
-      close: () => void;
-      toggle: () => void;
-    };
 
-    exposed.open();
+    wrapper.vm.open();
     await wrapper.vm.$nextTick();
-    expect(exposed.isOpen).toBe(true);
+    expect(wrapper.find('.flyout-trigger__panel').exists()).toBe(true);
 
-    exposed.close();
+    wrapper.vm.close();
     await wrapper.vm.$nextTick();
-    expect(exposed.isOpen).toBe(false);
-
-    exposed.toggle();
-    await wrapper.vm.$nextTick();
-    expect(exposed.isOpen).toBe(true);
+    expect(wrapper.find('.flyout-trigger__panel').exists()).toBe(false);
   });
 });

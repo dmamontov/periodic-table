@@ -1,10 +1,6 @@
 import type { Element } from '../../src/types/element/element';
 
-/**
- * Synthetic element fixtures for component tests. Deliberately independent of the real personal
- * collection in src/data/collection.ts, so component tests never depend on or embed its contents -
- * mock '../../src/data' with these (or a local variant) rather than importing the real module.
- */
+/** Synthetic elements for component tests. */
 export const MOCK_ELEMENTS: Element[] = [
   {
     number: 1,
