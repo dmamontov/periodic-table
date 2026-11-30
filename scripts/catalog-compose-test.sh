@@ -26,12 +26,16 @@ current() {
 if [ "${1:-}" = --fresh ]; then
   compose up -d --wait postgres s3
   compose run -T --rm --no-deps s3-init
-  if compose run -T --rm --no-deps --build -e S3_ENDPOINT=http://127.0.0.1:1 -e AWS_MAX_ATTEMPTS=1 \
+  compose build catalog-init
+  if compose run -T --rm --no-deps -e S3_ENDPOINT=http://127.0.0.1:1 -e AWS_MAX_ATTEMPTS=1 \
       catalog-init migrate up > "$test_root/migration-error.log" 2>&1; then
     echo 'Migration published a catalog with missing S3 objects' >&2
     exit 1
   fi
-  grep -q 'upload' "$test_root/migration-error.log"
+  if ! grep -q 'upload' "$test_root/migration-error.log"; then
+    cat "$test_root/migration-error.log" >&2
+    exit 1
+  fi
   migrated=$(compose exec -T postgres psql -U catalog_owner -d catalog -Atqc '
     SELECT (SELECT count(*) FROM elements), (SELECT count(*) FROM element_translations),
            (SELECT count(*) FROM catalog_media), (SELECT count(*) FROM catalog_versions),
@@ -42,7 +46,10 @@ if [ "${1:-}" = --fresh ]; then
             WHERE nspname = $$public$$),
            (SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal)
   ')
-  test "$migrated" = '118|354|210|1|0|0|0|0'
+  if [ "$migrated" != '118|354|210|1|0|0|0|0' ]; then
+    printf 'Unexpected initial migration state: %s\n' "$migrated" >&2
+    exit 1
+  fi
   compose run -T --rm --no-deps catalog-init migrate down
   test "$(compose exec -T postgres psql -U catalog_owner -d catalog -Atqc 'SELECT count(*) FROM elements')" = '0'
   compose run -T --rm --no-deps catalog-init migrate down
