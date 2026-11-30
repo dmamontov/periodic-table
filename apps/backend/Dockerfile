@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.14
+# syntax=docker/dockerfile:1
 FROM golang:1.24-alpine AS build
 WORKDIR /src
 COPY apps/backend/go.mod apps/backend/go.sum ./
@@ -15,5 +15,5 @@ CMD ["serve"]
 
 FROM production AS bootstrap
 ENV CATALOG_SEED_DIR=/migrations/000002
-COPY --chmod=u=rwX,go=rX apps/backend/migrations/000002/media /migrations/000002/media
+COPY --chmod=0555 apps/backend/migrations/000002/media /migrations/000002/media
 CMD ["migrate", "up"]
