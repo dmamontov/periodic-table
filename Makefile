@@ -45,7 +45,7 @@ lint-go:
 	cd apps/backend && GOWORK=off golangci-lint run
 
 lint-sql:
-	squawk 'apps/backend/migrations/*.sql'
+	squawk --config apps/backend/migrations/.squawk.toml 'apps/backend/migrations/*.sql'
 
 test-e2e:
 	@set -eu; \

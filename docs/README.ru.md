@@ -1,16 +1,16 @@
-[English](README.md) · **Русский** · [简体中文](README.zh.md)
+[English](../README.md) · **Русский** · [简体中文](README.zh.md)
 
 # Периодическая таблица химических элементов
 
 Справочник по 118 элементам с физическими свойствами, изотопами, кристаллическими решётками и картами производства. Можно вести коллекцию образцов, записывать историю приобретений и просматривать гамма-спектры RadiaCode. После первой полной загрузки сайт работает офлайн. Интерфейс доступен на русском, английском и китайском.
 
-[Демо](https://periodic.mamontov.tech) · [Руководство](docs/catalog-deployment.ru.md)
+[Демо](https://periodic.mamontov.tech) · [Руководство](catalog-deployment.ru.md)
 
 <table>
 <tr>
-<td><a href="docs/screenshots/demo-ru.jpg"><img src="docs/screenshots/demo-ru.jpg" width="270" alt="Периодическая таблица"></a></td>
-<td><a href="docs/screenshots/demo-ru-element.jpg"><img src="docs/screenshots/demo-ru-element.jpg" width="270" alt="Карточка элемента"></a></td>
-<td><a href="docs/screenshots/demo-ru-collection.jpg"><img src="docs/screenshots/demo-ru-collection.jpg" width="270" alt="Сайдбар коллекции"></a></td>
+<td><a href="screenshots/demo-ru.jpg"><img src="screenshots/demo-ru.jpg" width="270" alt="Периодическая таблица"></a></td>
+<td><a href="screenshots/demo-ru-element.jpg"><img src="screenshots/demo-ru-element.jpg" width="270" alt="Карточка элемента"></a></td>
+<td><a href="screenshots/demo-ru-collection.jpg"><img src="screenshots/demo-ru-collection.jpg" width="270" alt="Сайдбар коллекции"></a></td>
 </tr>
 </table>
 
@@ -24,11 +24,11 @@ cd periodic-table
 make local-up
 ```
 
-Откройте [http://localhost:3003](http://localhost:3003). Локальный стек запускает nginx, Go API, PostgreSQL и MinIO. [SQL-миграция](apps/backend/migrations/000002_seed_public_catalog.up.sql) записывает публичный справочник в типизированные таблицы PostgreSQL. Задача инициализации проверяет его файлы в S3 перед публикацией. Коллекция начинается с пустого списка. Команда `make local-down` останавливает сервисы и сохраняет тома.
+Откройте [http://localhost:3003](http://localhost:3003). Локальный стек запускает nginx, Go API, PostgreSQL и MinIO. [SQL-миграция](../apps/backend/migrations/000002_seed_public_catalog.up.sql) записывает публичный справочник в типизированные таблицы PostgreSQL. Задача инициализации проверяет его файлы в S3 перед публикацией. Коллекция начинается с пустого списка. Команда `make local-down` останавливает сервисы и сохраняет тома.
 
 ## Команды
 
-Для сборки и проверок установите Node.js, pnpm и Go. Версии указаны в [руководстве по локальному запуску](docs/catalog-deployment.ru.md#локальный-запуск).
+Для сборки и проверок установите Node.js, pnpm и Go. Версии указаны в [руководстве по локальному запуску](catalog-deployment.ru.md#локальный-запуск).
 
 | Команда | Назначение |
 |---|---|
@@ -42,9 +42,9 @@ make local-up
 
 ## Документация
 
-- [Руководство](docs/catalog-deployment.ru.md) ([English](docs/catalog-deployment.md), [简体中文](docs/catalog-deployment.zh.md)). Локальная разработка, тесты, редактирование коллекции и вишлиста, настройка сервера, перенос S3 и восстановление из резервной копии.
-- [Локальный Compose](deploy/local/docker-compose.yml) и [серверный Compose](deploy/prod/docker-compose.yml). Серверный стек читает секреты из файлов и хранит данные на указанном диске.
-- [Vue и nginx](apps/web), [Бэкенд Go, CLI и миграции](apps/backend), [контракт gRPC-Web](proto).
+- [Руководство](catalog-deployment.ru.md) ([English](catalog-deployment.md), [简体中文](catalog-deployment.zh.md)). Локальная разработка, тесты, редактирование коллекции и вишлиста, настройка сервера, перенос S3 и восстановление из резервной копии.
+- [Локальный Compose](../deploy/local/docker-compose.yml) и [серверный Compose](../deploy/prod/docker-compose.yml). Серверный стек читает секреты из файлов и хранит данные на указанном диске.
+- [Vue и nginx](../apps/web), [Бэкенд Go, CLI и миграции](../apps/backend), [контракт gRPC-Web](../proto).
 
 ## Как помочь проекту
 
@@ -54,4 +54,4 @@ make local-up
 
 Справочные свойства, обозначения опасности, фотографии и данные о производстве взяты из открытых источников, включая PubChem, Wikipedia и USGS Mineral Commodity Summaries. Для карт используется [@svg-maps/world](https://github.com/VictorCazanave/svg-maps) (CC BY 4.0). Гамма-спектры на демо измерил владелец коллекции.
 
-Код распространяется по [лицензии MIT](LICENSE). У справочных данных и изображений могут быть собственные условия использования.
+Код распространяется по [лицензии MIT](../LICENSE). У справочных данных и изображений могут быть собственные условия использования.

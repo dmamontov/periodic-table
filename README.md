@@ -1,4 +1,4 @@
-**English** · [Русский](README.ru.md) · [简体中文](README.zh.md)
+**English** · [Русский](docs/README.ru.md) · [简体中文](docs/README.zh.md)
 
 # Periodic Table of Elements
 

@@ -51,7 +51,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npx --yes --package=squawk-cli@2.68.0 squawk 'apps/backend/migrations/*.sql'
+      - run: npx --yes --package=squawk-cli@2.68.0 squawk --config apps/backend/migrations/.squawk.toml 'apps/backend/migrations/*.sql'
 
   contract:
     runs-on: ubuntu-latest
