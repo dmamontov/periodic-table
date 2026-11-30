@@ -2,7 +2,7 @@
 
 # Periodic Table of Elements
 
-Explore all 118 elements, from physical properties and isotopes to crystal structures and production maps. Keep a collection of physical samples with acquisition history and RadiaCode gamma spectra. The site works offline after the first complete download and supports English, Russian and Simplified Chinese.
+An offline-capable periodic table with 118 elements, a sample collection and RadiaCode spectra.
 
 [Live demo](https://periodic.mamontov.tech) · [Maintainer guide](docs/README.md)
 
@@ -24,32 +24,15 @@ cd periodic-table
 make local-up
 ```
 
-Open [http://localhost:3003](http://localhost:3003). The local stack starts nginx, the Go API, PostgreSQL and MinIO. The [SQL migration](apps/backend/migrations/000002_seed_public_catalog.up.sql) writes the public reference data to typed PostgreSQL rows. The init job verifies its media in S3 before publishing the catalog. The collection starts empty. Stop the services with `make local-down` to keep the local data volumes.
-
-## Commands
-
-Install Node.js, pnpm and Go to run the build and local checks. See the [local development guide](docs/en/development.md) for versions.
-
-| Command | Purpose |
-|---|---|
-| `make local-ps` | Show the local services and init job status |
-| `make local-logs` | Follow the local service logs |
-| `make check` | Run type checks, lint, frontend coverage, Go race tests and vet |
-| `make lint-go` | Run the Go linter used in CI |
-| `make lint-sql` | Check PostgreSQL migrations with Squawk |
-| `make test-catalog-compose` | Test the catalog, PostgreSQL, MinIO and nginx in Compose |
-| `make test-e2e` | Test gRPC-Web and offline use in Chromium |
-| `make build` | Build the frontend and compile the Go CLI |
+Open [localhost:3003](http://localhost:3003). The local stack loads the public catalog and starts with an empty collection. Use `make local-down` to stop it and keep its data.
 
 ## Documentation
 
-- [Run locally](docs/en/development.md) · [Run the tests](docs/en/testing.md) · [Edit the collection and wishlist](docs/en/collection.md) · [Deploy on one Linux server](docs/en/deployment.md) · [All guides](docs/README.md)
-- [Local Compose](deploy/local/docker-compose.yml) and [production Compose](deploy/prod/docker-compose.yml). The server configuration uses file-mounted secrets and paths on your data disk.
-- [Vue and nginx](apps/web), [Go backend, CLI and migrations](apps/backend), and [gRPC-Web contract](proto).
+[Local development](docs/en/development.md) · [Tests](docs/en/testing.md) · [Collection](docs/en/collection.md) · [Server setup](docs/en/deployment.md) · [All guides](docs/README.md)
 
 ## Contributing
 
-Open an [issue](https://github.com/dmamontov/periodic-table/issues) for a bug or a reference data correction. Include the element, a source when applicable, and steps to reproduce. Run `make check` before opening a pull request. Keep measurements, credentials and database backups outside Git.
+Found an error? [Open an issue](https://github.com/dmamontov/periodic-table/issues) with the element, the steps to reproduce or a source. Run `make check` before submitting a pull request.
 
 ## Data and license
 

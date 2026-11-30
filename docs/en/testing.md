@@ -4,50 +4,37 @@
 
 **English** · [Русский](../ru/testing.md) · [简体中文](../zh/testing.md)
 
-## Run the code checks
+## Local checks
 
-Run the following from the repository root. Frontend CI runs type checking, lint and the Vitest coverage thresholds. Go CI runs tests with the race detector and `go vet`. CI also checks Go code with golangci-lint 2.13.0 and PostgreSQL migrations with Squawk 2.68.0. Put both binaries on your PATH to reproduce the checks locally. [golangci-lint](https://golangci-lint.run/docs/welcome/install/local/) · [Squawk](https://squawkhq.com/docs/)
-
-```sh
-pnpm check
-pnpm build
-(cd apps/backend && go test -race -coverpkg=./internal/...,./migrations ./tests/... && go vet ./...)
-make lint-go
-make lint-sql
-```
-
-## Regenerate the gRPC-Web clients
-
-When you change the protobuf contract, install Buf and the three generators listed in [buf.gen.yaml](../../proto/buf.gen.yaml), then regenerate both Go and TypeScript clients.
-
-```sh
-(cd proto && buf lint && buf generate)
-```
-
-## Test the catalog in Docker Compose
-
-```sh
-make test-catalog-compose
-```
-
-`TestCatalogCompose` checks SQL upgrades and downgrades, activation after a failed S3 upload, collection and wishlist edits, and gRPC-Web routes and rate limits through nginx. It uses port 13004. Run it through Make to enable the `catalog_integration` build tag. [Go test entry point](../../apps/backend/tests/integration/compose_test.go)
-
-## Test the browser and offline mode
+Install the [development tools](development.md#edit-the-frontend), then run these commands from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile
+make check
+```
+
+Use `make test` for unit tests only and `make build` for the production build.
+
+## Integration and browser tests
+
+Start Docker, then run:
+
+```sh
+make test-catalog-compose
 pnpm --dir apps/web exec playwright install chromium
 make test-e2e
 ```
 
-The Playwright suite downloads the catalog in Chromium, disables the network, and checks direct navigation, images, the spectrum chart, and the original XML download. It uses port 13003. CI installs Chromium with `--with-deps` and uploads the trace and Compose logs on failure. To view a local trace, run `pnpm --dir apps/web exec playwright show-trace test-results/TEST_DIRECTORY/trace.zip`. [Playwright scenario](../../apps/web/tests/e2e/catalog.spec.ts) · [CI workflow](../../.github/workflows/ci.yml)
+- **Go Compose** checks migrations, MinIO and the owner CLI. It uses port 13004. [Go test](../../apps/backend/tests/integration/compose_test.go)
+- **Playwright** checks catalog loading and offline use. It uses port 13003. Add `--with-deps` to the browser install on Linux if you need system libraries. [Browser test](../../apps/web/tests/e2e/catalog.spec.ts)
 
-Each suite creates and removes its own Compose project and volumes. Both use the same synthetic sample and spectrum. Set `TEST_WEB_PORT` when the default port is occupied.
+Both suites create temporary stacks with synthetic data. Override the port with `TEST_WEB_PORT`. Browser failures leave logs and traces in `apps/web/test-results/`.
+
+Use `make lint-go` and `make lint-sql` for the extra linters. After changing the protobuf contract, install Buf and the [configured generators](../../proto/buf.gen.yaml), then run `(cd proto && buf lint && buf generate)`.
 
 <a name="verify-in-a-browser"></a>
 
-## Verify a running site in a browser
+## Check a running site
 
-1. Open the site in a fresh browser profile. In **Network**, find the POST requests to `/api/catalog/version` and `/api/catalog/snapshot`. Check for HTTP 200 and the content type `application/grpc-web+proto`.
-2. In **Console**, wait until `document.documentElement.dataset.offline` returns `"ready"`.
-3. Switch **Network** to **Offline**. Keep DevTools open, enter `/element/fe` in the same tab and check that the photo loads. If the collection contains a spectrum, open its element, check the chart and download the XML.
+1. Open the site in a fresh browser profile. In DevTools, confirm that `/api/catalog/version` and `/api/catalog/snapshot` return HTTP 200 and `document.documentElement.dataset.offline` reaches `"ready"`.
+2. Switch **Network** to **Offline** and open `/element/fe` in the same tab. Check that its photo loads. If the collection has a spectrum, check its chart and XML download.

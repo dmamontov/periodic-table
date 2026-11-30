@@ -4,13 +4,9 @@
 
 **English** · [Русский](../ru/storage.md) · [简体中文](../zh/storage.md)
 
-Keep the public asset files in the [reference migration directory](../../apps/backend/migrations/000002/media). The [paired SQL data migration](../../apps/backend/migrations/000002_seed_public_catalog.up.sql) records their hashes, sizes and content types. `migrate up` writes the files to immutable `catalog/<sha256>` keys with conditional uploads, then reads them back to check their hashes. An interrupted run can reuse the files it already uploaded. SQL downgrades leave the S3 objects available to other versions. [S3 conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) · [S3 upload checksums](https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity-upload.html)
+Configure private rclone remotes named `catalog-old` and `catalog-new`. Run `s3-init` on the destination stack to create the bucket. Replace the first `catalog` after each colon if your bucket has a different name.
 
-Crystal-grid animations ship with the frontend and Workbox precaches them for offline browsing.
-
-## Copy the objects
-
-Configure private rclone remotes named `catalog-old` and `catalog-new` for the two MinIO instances. Run `s3-init` on the destination stack to create the bucket. Use the configured bucket name in the commands below. You can make the first copy while serving traffic. Pause collection and wishlist edits for the final copy and verification.
+You can copy while the site serves traffic. Pause collection and wishlist edits before the final copy and check.
 
 ```sh
 rclone copy --metadata --immutable --dry-run catalog-old:catalog/catalog catalog-new:catalog/catalog
@@ -18,11 +14,14 @@ rclone copy --metadata --immutable catalog-old:catalog/catalog catalog-new:catal
 rclone check --download --one-way catalog-old:catalog/catalog catalog-new:catalog/catalog
 ```
 
+Point a test stack at the destination and check the active version and site before switching traffic. Keep the source bucket until the check passes. [Browser verification](testing.md#verify-in-a-browser)
+
 <a name="verify-the-destination"></a>
 
-## Verify the destination
+<details>
+<summary>Verify checksums and metadata against PostgreSQL</summary>
 
-Load the `pc` function for the source stack, then compare the destination with the SQL manifest. Configure the destination AWS CLI profile with the private endpoint, the bucket's region and path-style addressing. Substitute your destination bucket and profile names. The loop verifies metadata and SHA-256 for every key in a published catalog version. `rclone check --download` compares the wider prefix with the source. [Production Compose commands](deployment.md#production-compose)
+Load the [`pc` helper](deployment.md#production-compose) for the database you want to check. Configure the AWS CLI profile `catalog-new` for the destination MinIO endpoint, region and path-style addressing. Update the bucket name in the command if needed.
 
 ```sh
 (
@@ -47,4 +46,4 @@ Load the `pc` function for the source stack, then compare the destination with t
 )
 ```
 
-Start a separate Compose project with its own `CATALOG_DATA_DIR` and port to verify the destination before switching traffic. Check the active catalog version and verify HTTPS in a fresh browser profile. Keep the source bucket and access to it through validation. [rclone copy](https://rclone.org/commands/rclone_copy/) · [rclone check](https://rclone.org/commands/rclone_check/)
+</details>

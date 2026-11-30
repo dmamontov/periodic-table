@@ -6,9 +6,7 @@
 
 ## Создание резервной копии
 
-Приостановите редактирование коллекции и вишлиста, пока сохраняете дамп и соответствующие объекты. Храните их на отдельном носителе. Используйте `pc` для рабочего стека и скопируйте все ключи S3 с метаданными. [Команды для серверного Compose](deployment.md#production-compose) · [Копирование объектов S3](storage.md)
-
-Формат custom позволяет проверить состав архива и восстановить базу через `pg_restore`. [PostgreSQL pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) · [PostgreSQL pg_restore](https://www.postgresql.org/docs/17/app-pgrestore.html)
+Приостановите правки коллекции и вишлиста. Сохраните дамп PostgreSQL и копию объектов S3 с метаданными на отдельном носителе. Определите [функцию `pc`](deployment.md#production-compose) для рабочего стека. [Копирование объектов S3](storage.md)
 
 ```sh
 umask 077
@@ -21,7 +19,7 @@ pc exec -T postgres pg_restore --list < "$backup_dir/catalog.pg.dump"
 
 ## Восстановление в отдельном стеке
 
-Создайте `/etc/periodic/restore.env` по образцу серверной конфигурации. Подготовьте новые каталоги PostgreSQL и MinIO и задайте свободный `WEB_PORT`. Скрипт инициализации PostgreSQL создаст роли приложения. Запустите PostgreSQL и MinIO, создайте целевой бакет и восстановите дамп в пустую базу. [Пример серверной конфигурации](../../deploy/prod/env.example) · [Подготовка каталогов](deployment.md)
+Создайте `/etc/periodic/restore.env` по [серверному примеру](../../deploy/prod/env.example). Укажите отдельные каталоги PostgreSQL и MinIO и свободный `WEB_PORT`. [Подготовка каталогов](deployment.md)
 
 ```sh
 restore_pc() {
@@ -34,12 +32,12 @@ restore_pc exec -T postgres pg_restore --exit-on-error --no-owner --no-privilege
   -U catalog_owner -d catalog < "$backup_dir/catalog.pg.dump"
 ```
 
-Скопируйте соответствующие объекты S3 в бакет восстановления. При проверке подставьте `restore_pc` вместо `pc`, чтобы взять манифест из восстановленной базы. [Проверка бакета S3](storage.md#verify-the-destination)
-
-Запустите восстановленный стек. Compose применит ожидающие миграции. Сверьте активную версию с резервной копией, затем проверьте сайт перед переключением трафика. [Проверка в браузере](testing.md#verify-in-a-browser)
+Перед запуском приложения скопируйте соответствующие объекты S3 в бакет восстановления. Для чтения манифеста из восстановленной базы используйте `restore_pc`. [Проверка бакета](storage.md#verify-the-destination)
 
 ```sh
 restore_pc up -d --build --wait
 restored=$(restore_pc exec -T postgres psql -U catalog_owner -d catalog -Atqc 'SELECT version_id FROM active_catalog')
 test "$restored" = "$(cat "$backup_dir/active-version")"
 ```
+
+Проверьте сайт перед переключением трафика. [Проверка в браузере](testing.md#verify-in-a-browser)

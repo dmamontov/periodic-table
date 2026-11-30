@@ -4,13 +4,9 @@
 
 [English](../en/storage.md) · **Русский** · [简体中文](../zh/storage.md)
 
-Публичные файлы лежат в [каталоге миграции справочника](../../apps/backend/migrations/000002/media). [SQL-миграция данных](../../apps/backend/migrations/000002_seed_public_catalog.up.sql) записывает их хеши, размеры и типы. Команда `migrate up` создаёт ключи `catalog/<sha256>` условной записью, затем считывает объекты и сверяет хеши. После прерывания повторный запуск использует уже загруженные файлы. Откат схемы или версии каталога оставляет объекты в S3, поскольку на них могут ссылаться другие версии. [Условная запись S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) · [Контрольные суммы S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity-upload.html)
+Настройте приватные подключения rclone `catalog-old` и `catalog-new`. Запустите `s3-init` на целевом стеке, чтобы создать бакет. Если бакет называется иначе, замените первый `catalog` после двоеточия.
 
-Анимации кристаллических решёток входят в сборку фронтенда. Workbox сохраняет их для просмотра офлайн.
-
-## Копирование объектов
-
-Настройте два приватных подключения rclone к экземплярам MinIO с именами `catalog-old` и `catalog-new`. На целевом стеке запустите `s3-init` для создания бакета. Подставьте его имя в команды ниже. Первую копию можно сделать при работающем сайте. Перед последним проходом и проверкой приостановите редактирование коллекции и вишлиста.
+Первую копию можно сделать при работающем сайте. Перед заключительным копированием и проверкой приостановите правки коллекции и вишлиста.
 
 ```sh
 rclone copy --metadata --immutable --dry-run catalog-old:catalog/catalog catalog-new:catalog/catalog
@@ -18,11 +14,14 @@ rclone copy --metadata --immutable catalog-old:catalog/catalog catalog-new:catal
 rclone check --download --one-way catalog-old:catalog/catalog catalog-new:catalog/catalog
 ```
 
+Подключите новый бакет к тестовому стеку. Перед переключением трафика проверьте активную версию и сайт. Сохраните доступ к исходному бакету до конца проверки. [Проверка в браузере](testing.md#verify-in-a-browser)
+
 <a name="verify-the-destination"></a>
 
-## Проверка нового бакета
+<details>
+<summary>Сверить контрольные суммы и метаданные с PostgreSQL</summary>
 
-Определите функцию `pc` для исходного стека и сверьте данные назначения с SQL-манифестом. В профиле AWS CLI укажите приватный endpoint, регион и path-style, если его требует провайдер. Подставьте свой целевой бакет и профиль. `rclone check --download` сверяет байты с источником. Цикл проверяет метаданные и SHA-256 каждого ключа в опубликованных версиях каталога. [Команды для серверного Compose](deployment.md#production-compose)
+Определите [функцию `pc`](deployment.md#production-compose) для нужной базы. Настройте профиль AWS CLI `catalog-new` с адресом и регионом целевого MinIO и path-style. Если имя бакета отличается, замените его в команде.
 
 ```sh
 (
@@ -47,4 +46,4 @@ rclone check --download --one-way catalog-old:catalog/catalog catalog-new:catalo
 )
 ```
 
-Запустите отдельный Compose-проект со своим `CATALOG_DATA_DIR` и портом. Перед переключением трафика проверьте активную версию каталога и HTTPS в новом профиле браузера. Сохраните исходный бакет и доступ к нему до конца проверки. [Копирование rclone](https://rclone.org/commands/rclone_copy/) · [Проверка rclone](https://rclone.org/commands/rclone_check/)
+</details>
