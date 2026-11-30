@@ -19,7 +19,7 @@ try {
   const home = await context.newPage();
   const responses = [];
   home.on('response', (response) => {
-    if (response.url().includes('/api/catalog.v1.CatalogService/')) responses.push(response);
+    if (new URL(response.url()).pathname.startsWith('/api/')) responses.push(response);
   });
   await home.goto(url);
   await home.locator('.periodic-table').waitFor();
@@ -28,11 +28,14 @@ try {
     undefined,
     { timeout: 90000 },
   );
-  assert.ok(
-    responses.some((response) => response.request().method() === 'POST'
-      && response.headers()['content-type']?.includes('application/grpc-web')),
-    'the browser fetched the catalog with gRPC-Web',
-  );
+  for (const path of ['/api/catalog/version', '/api/catalog/snapshot']) {
+    assert.ok(
+      responses.some((response) => new URL(response.url()).pathname === path
+        && response.request().method() === 'POST' && response.ok()
+        && response.headers()['content-type']?.includes('application/grpc-web')),
+      `the browser used gRPC-Web at ${path}`,
+    );
+  }
 
   assert.ok(mediaResponses.length > 0, 'the first visit downloaded media');
   assert.equal(mediaResponses.filter((response) => response.status() === 429).length, 0, 'the first visit got no media throttling');

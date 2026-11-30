@@ -2,302 +2,398 @@ package cli
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"os"
-	"os/exec"
-	"path/filepath"
+	"net/url"
+	"regexp"
 	"strings"
+	"time"
 
-	"github.com/dmamontov/periodic-table/apps/backend/internal/config"
+	"github.com/charmbracelet/huh"
+	"github.com/dmamontov/periodic-table/apps/backend/internal/cli/deps"
+	"github.com/dmamontov/periodic-table/apps/backend/internal/transformers/catalogdata"
+	"github.com/dmamontov/periodic-table/apps/backend/internal/usecases/catalog"
 	"github.com/spf13/cobra"
 )
 
-type collectionDraft struct {
-	path     string
-	original []byte
-	fields   map[string]json.RawMessage
-	samples  map[string]json.RawMessage
-	elements []draftElement
-}
-
-type draftElement struct {
-	Symbol string            `json:"symbol"`
-	Name   map[string]string `json:"name"`
-}
+type ownerForm func(...*huh.Group) error
 
 func newCollectionCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "collection [SYMBOL]", Short: "Edit or remove a private collection entry", Args: cobra.MaximumNArgs(1)}
-	draft := cmd.Flags().String("draft", "", "private draft directory")
+	return newOwnerCommand("collection", "Add or edit a sample in the collection", collectionForm)
+}
+
+func newWishlistCommand() *cobra.Command {
+	return newOwnerCommand("wishlist", "Add or edit a wishlist candidate", wishlistForm)
+}
+
+func newOwnerCommand(
+	name, help string, change func(ownerForm, *catalog.Edit, string) error,
+) *cobra.Command {
+	cmd := &cobra.Command{Use: name + " [SYMBOL]", Short: help, Args: cobra.MaximumNArgs(1)}
+	accessible := cmd.Flags().Bool("accessible", false, "use text prompts without terminal animations")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		directory, err := defaultDraft(*draft)
-		if err != nil {
-			return err
+		input := cmd.InOrStdin()
+		if *accessible {
+			input = promptReader{bufio.NewReader(input)}
 		}
 
-		path := filepath.Join(directory, "catalog.json")
-
-		symbol := ""
-		if len(args) == 1 {
-			symbol = args[0]
+		run := func(groups ...*huh.Group) error {
+			return huh.NewForm(groups...).
+				WithTheme(huh.ThemeCatppuccin()).
+				WithAccessible(*accessible).
+				WithInput(input).
+				WithOutput(cmd.OutOrStdout()).
+				RunWithContext(cmd.Context())
 		}
 
-		reader, ok := cmd.InOrStdin().(*bufio.Reader)
-		if !ok {
-			reader = bufio.NewReader(cmd.InOrStdin())
-		}
-
-		return manageCollection(cmd.Context(), path, symbol, reader, cmd.OutOrStdout(), func(path string) error {
-			return openEditor(cmd.Context(), path, cmd.OutOrStdout(), cmd.ErrOrStderr())
+		err := withStore(cmd.Context(), func(stores deps.Stores) error {
+			return editCatalog(cmd.Context(), stores.CatalogUseCase, run, args, name, change, cmd)
 		})
+		if errors.Is(err, huh.ErrUserAborted) {
+			return nil
+		}
+
+		return err
 	}
 
 	return cmd
 }
 
-func loadCollectionDraft(path string) (*collectionDraft, error) {
-	data, err := os.ReadFile(path) // #nosec G304 -- The owner selects the local draft directory.
-	if err != nil {
-		return nil, err
-	}
+// Huh opens a new scanner for each accessible field. Keep the text for later fields in the shared reader.
+type promptReader struct{ *bufio.Reader }
 
-	draft := &collectionDraft{path: path, original: data}
-	if err := json.Unmarshal(data, &draft.fields); err != nil {
-		return nil, err
-	}
-
-	if err := json.Unmarshal(draft.fields["collection"], &draft.samples); err != nil || draft.samples == nil {
-		return nil, errors.New("draft catalog.json must contain a collection object")
-	}
-
-	if err := json.Unmarshal(draft.fields["elements"], &draft.elements); err != nil || len(draft.elements) == 0 {
-		return nil, errors.New("draft catalog.json must contain elements")
-	}
-
-	return draft, nil
+func (r promptReader) Read(data []byte) (int, error) {
+	return r.Reader.Read(data[:min(len(data), 1)])
 }
 
-func manageCollection(ctx context.Context, path, initial string, in *bufio.Reader, out io.Writer, edit func(string) error) error {
-	for query := initial; ; query = "" {
-		draft, err := loadCollectionDraft(path)
-		if err != nil {
-			return err
-		}
-
-		if query == "" {
-			fmt.Fprintf(out, "Element symbol or name (%d/%d in collection, Enter to exit): ", len(draft.samples), len(draft.elements))
-
-			query, err = readChoice(ctx, in)
-			if err != nil || query == "" {
-				return err
-			}
-		}
-
-		element, found := draft.find(query)
-		if !found {
-			if initial != "" {
-				return fmt.Errorf("unknown element %q", query)
-			}
-
-			fmt.Fprintf(out, "Unknown element %q\n", query)
-
-			continue
-		}
-
-		if err := manageEntry(ctx, draft, element, in, out, edit); err != nil || initial != "" {
-			return err
-		}
-	}
-}
-
-func (draft *collectionDraft) find(query string) (draftElement, bool) {
-	for _, el := range draft.elements {
-		if strings.EqualFold(el.Symbol, query) {
-			return el, true
-		}
-	}
-
-	for _, el := range draft.elements {
-		for _, name := range el.Name {
-			if strings.EqualFold(name, query) {
-				return el, true
-			}
-		}
-	}
-
-	return draftElement{}, false
-}
-
-func manageEntry(
-	ctx context.Context, draft *collectionDraft, element draftElement, in *bufio.Reader, out io.Writer, edit func(string) error,
+func editCatalog(
+	ctx context.Context, service *catalog.UseCase, run ownerForm, args []string, name string,
+	change func(ownerForm, *catalog.Edit, string) error, cmd *cobra.Command,
 ) error {
-	current, exists := draft.samples[element.Symbol]
-	fmt.Fprintf(out, "%s (%s)\n", element.Symbol, element.Name["en"])
-
-	if exists {
-		fmt.Fprint(out, "Edit [e], delete [d], or Enter to go back: ")
-	} else {
-		fmt.Fprint(out, "Add [e], or Enter to go back: ")
-	}
-
-	action, err := readChoice(ctx, in)
+	input, err := service.OpenEdit(ctx)
 	if err != nil {
 		return err
 	}
 
-	switch strings.ToLower(action) {
-	case "":
-		return nil
-	case "e":
-		entry, err := editEntry(current, filepath.Dir(draft.path), edit)
-		if err != nil {
-			return err
-		}
-
-		if entry == nil {
-			return nil
-		}
-
-		draft.samples[element.Symbol] = entry
-	case "d":
-		if !exists {
-			return errors.New("element is not in the collection")
-		}
-
-		fmt.Fprintf(out, "Delete %s from the draft? [y/N]: ", element.Symbol)
-
-		confirmed, err := readChoice(ctx, in)
-		if err != nil || (!strings.EqualFold(confirmed, "y") && !strings.EqualFold(confirmed, "yes")) {
-			return err
-		}
-
-		delete(draft.samples, element.Symbol)
-	default:
-		return fmt.Errorf("unknown collection action %q", action)
-	}
-
-	if err := draft.save(); err != nil {
+	symbol, err := chooseElement(run, input.Document.Elements, args)
+	if err != nil {
 		return err
 	}
 
-	fmt.Fprintln(out, "Draft saved. Import and publish it to update the site.")
+	if err := change(run, input, symbol); err != nil {
+		return err
+	}
+
+	var save bool
+
+	confirm := huh.NewConfirm().Title("Save " + symbol + " in " + name + "?").
+		Description("The website will use a new catalog version as soon as this saves.").
+		Affirmative("Save to PostgreSQL").Negative("Cancel").Value(&save)
+	if err := run(huh.NewGroup(confirm)); err != nil || !save {
+		return err
+	}
+
+	version, err := service.SaveEdit(ctx, input)
+	if err != nil {
+		return err
+	}
+
+	fmt.Fprintf(cmd.OutOrStdout(), "Saved %s · catalog %s\n", symbol, version[:12])
 
 	return nil
 }
 
-func readChoice(ctx context.Context, in *bufio.Reader) (string, error) {
-	type result struct {
-		line string
-		err  error
-	}
-
-	ready := make(chan result, 1)
-
-	go func() {
-		line, err := in.ReadString('\n')
-		if err == io.EOF {
-			err = nil
+func chooseElement(run ownerForm, elements []catalogdata.Element, args []string) (string, error) {
+	if len(args) > 0 {
+		for _, element := range elements {
+			if strings.EqualFold(element.Symbol, args[0]) {
+				return element.Symbol, nil
+			}
 		}
 
-		ready <- result{strings.TrimSpace(line), err}
-	}()
+		return "", fmt.Errorf("unknown element %q", args[0])
+	}
 
-	select {
-	case choice := <-ready:
-		return choice.line, choice.err
-	case <-ctx.Done():
-		return "", ctx.Err()
+	options := make([]huh.Option[string], 0, len(elements))
+	for _, element := range elements {
+		label := fmt.Sprintf("%3d  %s · %s", element.Number, element.Symbol, element.Name["en"])
+		options = append(options, huh.NewOption(label, element.Symbol))
+	}
+
+	var symbol string
+
+	field := huh.NewSelect[string]().Title("Choose an element").Description("Press / to search by symbol or name.").
+		Height(12).Options(options...).Value(&symbol)
+	if err := run(huh.NewGroup(field)); err != nil {
+		return "", err
+	}
+
+	return symbol, nil
+}
+
+func collectionForm(run ownerForm, edit *catalog.Edit, symbol string) error {
+	sample := edit.Document.Collection[symbol]
+	if sample == nil {
+		sample = make(catalogdata.Object)
+	}
+
+	physical := nested(sample, "physical")
+	radioactive := nested(sample, "radioactive")
+
+	physicalFields := []editableField{
+		textField(physical, "sampleState", "Sample form", "Example: cubicIngot", nil),
+		textField(physical, "container", "Container", "Example: glassVial", nil),
+		localizedField(physical, "description", "Description"),
+		localizedField(physical, "allotrope", "Allotrope"),
+		quantityField(physical, "weight", "mg", "Weight in mg"),
+		quantityField(physical, "purity", "value", "Purity digits"),
+		textField(physical, "acquiredDate", "Acquisition date", "YYYY-MM-DD", validateDate),
+	}
+	measurementFields := []editableField{
+		textField(radioactive, "isotope", "Isotope mass number", "Leave blank for an ordinary element sample", nil),
+		textField(radioactive, "sourceType", "Source type", "primary or secondary", validateSourceType),
+	}
+
+	var spectrumPath string
+
+	spectrum := huh.NewInput().Title("New spectrum XML").
+		Description("Path to the original measurement. Leave blank to keep the current spectrum.").
+		Value(&spectrumPath)
+	if err := run(
+		editGroup(symbol+" · Physical sample", physicalFields),
+		editGroup(symbol+" · Isotope and measurement", measurementFields, spectrum),
+	); err != nil {
+		return err
+	}
+
+	applyFields(physicalFields)
+	applyFields(measurementFields)
+
+	if len(physical) > 0 {
+		sample["physical"] = physical
+	}
+
+	if len(radioactive) > 0 {
+		sample["radioactive"] = radioactive
+	}
+
+	edit.Document.Collection[symbol] = sample
+
+	if file := strings.TrimSpace(spectrumPath); file != "" {
+		return edit.AttachSpectrum(symbol, file)
+	}
+
+	return nil
+}
+
+func wishlistForm(run ownerForm, edit *catalog.Edit, symbol string) error {
+	entries := edit.Document.Wishlist[symbol]
+	options := []huh.Option[int]{huh.NewOption("Add a candidate", -1)}
+
+	for index, entry := range entries {
+		candidate, err := catalogdata.ObjectValue(entry)
+		if err != nil {
+			return err
+		}
+
+		label := fmt.Sprintf("%d. %s %s · %s", index+1, symbol, stringValue(candidate["isotope"]), wishlistStatus(candidate))
+		options = append(options, huh.NewOption(label, index))
+	}
+
+	index := -1
+	if len(entries) > 0 {
+		menu := huh.NewSelect[int]().Title(symbol + " · Wishlist").Options(options...).Value(&index)
+		if err := run(huh.NewGroup(menu)); err != nil {
+			return err
+		}
+	}
+
+	candidate := make(catalogdata.Object)
+	if index >= 0 {
+		candidate = entries[index].(catalogdata.Object) // The list was validated when the menu was built.
+	}
+
+	fields := []editableField{
+		textField(candidate, "isotope", "Isotope", "Example: 147 or 242/243/244. Leave blank if unspecified.", nil),
+		textField(candidate, "sampleState", "Sample form", "Example: metal", nil),
+		textField(candidate, "container", "Container", "Example: ampoule", nil),
+		localizedField(candidate, "description", "Description"),
+		textField(candidate, "link", "Seller URL", "https://…", validateURL),
+	}
+	originalStatus := stringValue(candidate["status"])
+	status := originalStatus
+
+	statusField := huh.NewSelect[string]().Title("Status").Options(
+		huh.NewOption("Wanted", ""), huh.NewOption("Ordered", "ordered"), huh.NewOption("Shipping", "shipping"),
+	).Value(&status)
+	if err := run(editGroup(symbol+" · Wishlist candidate", fields, statusField)); err != nil {
+		return err
+	}
+
+	applyFields(fields)
+
+	if _, exists := candidate["isotope"]; !exists {
+		candidate["isotope"] = ""
+	}
+
+	if status != originalStatus {
+		setField(candidate, "status", status)
+	}
+
+	if index < 0 {
+		entries = append(entries, candidate)
+	} else {
+		entries[index] = candidate
+	}
+
+	edit.Document.Wishlist[symbol] = entries
+
+	return nil
+}
+
+func wishlistStatus(candidate catalogdata.Object) string {
+	if status := stringValue(candidate["status"]); status != "" {
+		return status
+	}
+
+	return "wanted"
+}
+
+type editableField struct {
+	input *huh.Input
+	apply func()
+}
+
+func editGroup(title string, fields []editableField, extra ...huh.Field) *huh.Group {
+	inputs := make([]huh.Field, 0, len(fields)+len(extra))
+	for _, field := range fields {
+		inputs = append(inputs, field.input)
+	}
+
+	return huh.NewGroup(append(inputs, extra...)...).Title(title)
+}
+
+func applyFields(fields []editableField) {
+	for _, field := range fields {
+		field.apply()
 	}
 }
 
-func editEntry(current json.RawMessage, directory string, edit func(string) error) (json.RawMessage, error) {
-	isNew := len(current) == 0
-	if isNew {
-		current = json.RawMessage("{}")
+func textField(target catalogdata.Object, key, title, hint string, validate func(string) error) editableField {
+	original := stringValue(target[key])
+	value := original
+	input := huh.NewInput().Title(title).Description(hint).Value(&value)
+
+	if validate != nil {
+		input.Validate(func(value string) error { return validate(strings.TrimSpace(value)) })
 	}
 
-	original, err := json.MarshalIndent(current, "", "  ")
-	if err != nil {
-		return nil, err
-	}
-
-	staging, err := os.MkdirTemp(directory, ".collection-edit-")
-	if err != nil {
-		return nil, err
-	}
-	defer os.RemoveAll(staging)
-
-	path := filepath.Join(staging, "entry.json")
-	if err := os.WriteFile(path, append(original, '\n'), 0600); err != nil {
-		return nil, err
-	}
-
-	if err := edit(path); err != nil {
-		return nil, err
-	}
-
-	updated, err := os.ReadFile(path) // #nosec G304 -- This file is created in the draft staging directory.
-	if err != nil {
-		return nil, err
-	}
-
-	var object map[string]json.RawMessage
-	if err := json.Unmarshal(updated, &object); err != nil || object == nil {
-		return nil, errors.New("a collection entry must be a JSON object")
-	}
-
-	if !isNew && bytes.Equal(bytes.TrimSpace(updated), original) {
-		return nil, nil
-	}
-
-	return json.RawMessage(updated), nil
+	return editableField{input: input, apply: func() {
+		if trimmed := strings.TrimSpace(value); trimmed != original {
+			setField(target, key, trimmed)
+		}
+	}}
 }
 
-func openEditor(ctx context.Context, path string, stdout, stderr io.Writer) error {
-	editor := config.Value("VISUAL", config.Value("EDITOR", "vi"))
-	command := exec.CommandContext(ctx, "sh", "-c", editor+` "$1"`, "periodic-editor", path) // #nosec G204 -- Owner-selected local editor.
-	command.Stdin, command.Stdout, command.Stderr = os.Stdin, stdout, stderr
+func localizedField(target catalogdata.Object, key, title string) editableField {
+	if translations, ok := target[key].(catalogdata.Object); ok {
+		return textField(translations, "en", title+" (English)", "Other translations stay as saved", nil)
+	}
 
-	return command.Run()
+	return textField(target, key, title, "", nil)
 }
 
-func (draft *collectionDraft) save() error {
-	lockPath := draft.path + ".lock"
+var quantityPattern = regexp.MustCompile(`^~?(0|[1-9][0-9]*)(\.[0-9]+)?$`)
 
-	lock, err := os.OpenFile(lockPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600) // #nosec G304 -- Local draft lock.
-	if err != nil {
-		return fmt.Errorf("lock collection draft: %w", err)
-	}
-	defer os.Remove(lockPath)
+func quantityField(target catalogdata.Object, key, unit, title string) editableField {
+	quantity, _ := target[key].(catalogdata.Object)
+	original := ""
 
-	if err := lock.Close(); err != nil {
-		return err
-	}
+	if number, ok := quantity[unit].(json.Number); ok {
+		original = number.String()
 
-	data, err := os.ReadFile(draft.path)
-	if err != nil {
-		return err
+		if quantity["approx"] == true {
+			original = "~" + original
+		}
 	}
 
-	if !bytes.Equal(data, draft.original) {
-		return errors.New("collection draft changed during editing; reopen it before saving")
+	value := original
+	input := huh.NewInput().Title(title).Description("Prefix with ~ for an estimate.").Value(&value).
+		Validate(func(value string) error {
+			if value = strings.TrimSpace(value); value != "" && !quantityPattern.MatchString(value) {
+				return errors.New("enter a non-negative number, with an optional ~ prefix")
+			}
+
+			return nil
+		})
+
+	return editableField{input: input, apply: func() {
+		switch value = strings.TrimSpace(value); value {
+		case original:
+		case "":
+			delete(target, key)
+		default:
+			target[key] = catalogdata.Object{
+				unit: json.Number(strings.TrimPrefix(value, "~")), "approx": strings.HasPrefix(value, "~"),
+			}
+		}
+	}}
+}
+
+func nested(target catalogdata.Object, key string) catalogdata.Object {
+	if object, ok := target[key].(catalogdata.Object); ok {
+		return object
 	}
 
-	samples, err := json.Marshal(draft.samples)
-	if err != nil {
-		return err
+	return make(catalogdata.Object)
+}
+
+func stringValue(value any) string {
+	text, _ := value.(string)
+
+	return text
+}
+
+func setField(target catalogdata.Object, key, value string) {
+	if value == "" {
+		delete(target, key)
+	} else {
+		target[key] = value
+	}
+}
+
+func validateDate(value string) error {
+	if value == "" {
+		return nil
 	}
 
-	draft.fields["collection"] = samples
-
-	data, err = json.MarshalIndent(draft.fields, "", "  ")
-	if err != nil {
-		return err
+	if _, err := time.Parse(time.DateOnly, value); err != nil {
+		return errors.New("enter a date in YYYY-MM-DD format")
 	}
 
-	return writeAtomic(draft.path, append(data, '\n'), 0600)
+	return nil
+}
+
+func validateSourceType(value string) error {
+	switch value {
+	case "", "primary", "secondary":
+		return nil
+	default:
+		return errors.New("enter primary or secondary")
+	}
+}
+
+func validateURL(value string) error {
+	if value == "" {
+		return nil
+	}
+
+	link, err := url.Parse(value)
+	if err != nil || link.Host == "" || link.User != nil || (link.Scheme != "http" && link.Scheme != "https") {
+		return errors.New("enter a complete HTTP or HTTPS URL")
+	}
+
+	return nil
 }

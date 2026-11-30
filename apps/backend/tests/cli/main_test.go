@@ -25,12 +25,12 @@ func TestCLIRejectsInvalidArguments(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"publish hash", []string{"catalog", "publish", "../../draft"}, "invalid catalog version"},
-		{"rollback hash", []string{"catalog", "rollback", ""}, "invalid catalog version"},
-		{"missing publish args", []string{"catalog", "publish"}, "accepts 1 arg"},
-		{"missing database settings", []string{"migrate"}, "DATABASE_URL is required"},
-		{"invalid draft", []string{"catalog", "validate", "/path/to/missing-draft"}, "no such file"},
-		{"invalid import", []string{"catalog", "import", "/path/to/missing-draft"}, "no such file"},
+		{"missing database settings", []string{"migrate", "up"}, "DATABASE_URL is required"},
+		{"collection requires database", []string{"collection", "Fe"}, "DATABASE_URL is required"},
+		{"wishlist requires database", []string{"wishlist", "Fe"}, "DATABASE_URL is required"},
+		{"too many symbols", []string{"collection", "Fe", "H"}, "accepts at most 1 arg"},
+		{"removed catalog commands", []string{"catalog", "import"}, "unknown command"},
+		{"removed spectrum command", []string{"spectrum", "spectrum.xml"}, "unknown command"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

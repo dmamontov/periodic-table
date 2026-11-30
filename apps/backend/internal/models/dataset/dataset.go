@@ -8,9 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"os"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -27,7 +25,6 @@ type Dataset struct {
 	Source   []byte
 	Snapshot *catalogv1.GetCatalogSnapshotResponse
 	Encoded  []byte
-	Objects  map[string][]byte
 }
 
 type source struct {
@@ -44,19 +41,6 @@ type sourceElement struct {
 	Detail json.RawMessage   `json:"detail"`
 }
 
-type mediaType struct {
-	folder string
-	ext    string
-	mime   string
-}
-
-var mediaTypes = map[catalogv1.MediaKind]mediaType{
-	catalogv1.MediaKind_MEDIA_KIND_ELEMENT_IMAGE:    {"element-images", ".jpg", "image/jpeg"},
-	catalogv1.MediaKind_MEDIA_KIND_OPTICAL_SPECTRUM: {"element-spectra", ".webp", "image/webp"},
-	catalogv1.MediaKind_MEDIA_KIND_CRYSTAL_GRID:     {"grid-structures", ".gif", "image/gif"},
-	catalogv1.MediaKind_MEDIA_KIND_GAMMA_SPECTRUM:   {"collection-spectra", ".xml", "application/xml"},
-}
-
 var hashPattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
 var symbolPattern = regexp.MustCompile(`^[A-Z][a-z]?$`)
 var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,95}$`)
@@ -64,42 +48,7 @@ var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,95}$`)
 func ValidHash(value string) bool { return hashPattern.MatchString(value) }
 func ValidID(value string) bool   { return idPattern.MatchString(value) }
 
-func ObjectPath(kind catalogv1.MediaKind, id string) string {
-	info := mediaTypes[kind]
-
-	return filepath.Join("media", info.folder, id+info.ext)
-}
-
-func Load(path string) (*Dataset, error) {
-	root, err := os.OpenRoot(path)
-	if err != nil {
-		return nil, err
-	}
-	defer root.Close()
-
-	data, err := readFile(root, "catalog.json", MaxSnapshotSize)
-	if err != nil {
-		return nil, err
-	}
-
-	snapshot := &catalogv1.GetCatalogSnapshotResponse{}
-
-	objects, err := loadMedia(root, snapshot)
-	if err != nil {
-		return nil, err
-	}
-
-	result, err := Build(data, snapshot.Media)
-	if err != nil {
-		return nil, err
-	}
-
-	result.Objects = objects
-
-	return result, nil
-}
-
-// Build converts a portable catalog document and its ordered manifest into the v1 response.
+// Build converts a catalog document and its ordered manifest into the v1 response.
 func Build(data []byte, media []*catalogv1.Media) (*Dataset, error) {
 	input, err := decodeSource(data)
 	if err != nil {
@@ -144,11 +93,11 @@ func decodeSource(data []byte) (source, error) {
 	decoder.DisallowUnknownFields()
 
 	if err := decoder.Decode(&input); err != nil {
-		return source{}, fmt.Errorf("catalog.json: %w", err)
+		return source{}, fmt.Errorf("decode catalog document: %w", err)
 	}
 
 	if err := decoder.Decode(new(any)); !errors.Is(err, io.EOF) {
-		return source{}, errors.New("unexpected data after catalog.json")
+		return source{}, errors.New("unexpected data after catalog document")
 	}
 
 	return input, nil
@@ -298,84 +247,7 @@ func loadCollection(input source, snapshot *catalogv1.GetCatalogSnapshotResponse
 	return nil
 }
 
-func loadMedia(root *os.Root, snapshot *catalogv1.GetCatalogSnapshotResponse) (map[string][]byte, error) {
-	objects := make(map[string][]byte)
-
-	for kind := catalogv1.MediaKind_MEDIA_KIND_ELEMENT_IMAGE; kind <= catalogv1.MediaKind_MEDIA_KIND_GAMMA_SPECTRUM; kind++ {
-		info := mediaTypes[kind]
-		dir := filepath.Join("media", info.folder)
-
-		file, err := root.Open(dir)
-		if err != nil {
-			return nil, err
-		}
-
-		entries, err := file.ReadDir(-1)
-
-		err = errors.Join(err, file.Close())
-		if err != nil {
-			return nil, err
-		}
-
-		sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
-
-		for _, entry := range entries {
-			if filepath.Ext(entry.Name()) != info.ext {
-				continue
-			}
-
-			id := entry.Name()[:len(entry.Name())-len(info.ext)]
-
-			relative := ObjectPath(kind, id)
-			if err := validateMediaID(kind, id); err != nil {
-				return nil, fmt.Errorf("%s: %w", relative, err)
-			}
-
-			data, err := readFile(root, relative, MaxObjectSize)
-			if err != nil {
-				return nil, err
-			}
-
-			if kind == catalogv1.MediaKind_MEDIA_KIND_GAMMA_SPECTRUM {
-				if err := validateSpectrum(data); err != nil {
-					return nil, fmt.Errorf("%s: %w", relative, err)
-				}
-			} else if actual := http.DetectContentType(data); actual != info.mime {
-				return nil, fmt.Errorf("%s: expected %s, detected %s", relative, info.mime, actual)
-			}
-
-			digest := sha256.Sum256(data)
-			hash := hex.EncodeToString(digest[:])
-			objects[hash] = data
-			snapshot.Media = append(snapshot.Media, &catalogv1.Media{
-				Kind: kind, LogicalId: id, Sha256: hash,
-				Size: uint32(len(data)), ContentType: info.mime, // #nosec G115 -- readFile enforces MaxObjectSize.
-			})
-		}
-	}
-
-	return objects, nil
-}
-
-func validateMediaID(kind catalogv1.MediaKind, id string) error {
-	if kind == catalogv1.MediaKind_MEDIA_KIND_GAMMA_SPECTRUM {
-		if !ValidID(id) {
-			return errors.New("invalid spectrum id")
-		}
-
-		return nil
-	}
-
-	number, err := strconv.Atoi(id)
-	if err != nil || strconv.Itoa(number) != id || number < 1 || number > 118 ||
-		(kind == catalogv1.MediaKind_MEDIA_KIND_CRYSTAL_GRID && number > 12) {
-		return errors.New("invalid numeric media id")
-	}
-
-	return nil
-}
-
-func readFile(root *os.Root, path string, limit int64) ([]byte, error) {
+func readObjectFile(root *os.Root, path string) ([]byte, error) {
 	file, err := root.Open(path)
 	if err != nil {
 		return nil, err
@@ -387,12 +259,12 @@ func readFile(root *os.Root, path string, limit int64) ([]byte, error) {
 		return nil, err
 	}
 
-	if !info.Mode().IsRegular() || info.Size() < 1 || info.Size() > limit {
+	if !info.Mode().IsRegular() || info.Size() < 1 || info.Size() > MaxObjectSize {
 		return nil, fmt.Errorf("%s: invalid file size or type", path)
 	}
 
-	data, err := io.ReadAll(io.LimitReader(file, limit+1))
-	if err == nil && int64(len(data)) > limit {
+	data, err := io.ReadAll(io.LimitReader(file, MaxObjectSize+1))
+	if err == nil && len(data) > MaxObjectSize {
 		return nil, fmt.Errorf("%s: file exceeds size limit", path)
 	}
 

@@ -14,9 +14,19 @@ function rateLimited(retryAfter?: string, body?: string): Response {
 }
 
 describe('network transport', () => {
-  it('creates the browser Connect client', () => {
-    expect(catalogClient().getCatalogVersion).toBeTypeOf('function');
-    expect(catalogClient().getCatalogSnapshot).toBeTypeOf('function');
+  it.each([
+    ['getCatalogVersion', '/api/catalog/version'],
+    ['getCatalogSnapshot', '/api/catalog/snapshot'],
+  ] as const)('sends %s as gRPC-Web to %s', async (method, path) => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { status: 503 }));
+    vi.stubGlobal('fetch', fetch);
+
+    await expect(catalogClient()[method]({})).rejects.toThrow();
+    expect(fetch).toHaveBeenCalledOnce();
+    const [url, init] = fetch.mock.calls[0]!;
+    expect(url).toBe(`http://localhost${path}`);
+    expect(init?.method).toBe('POST');
+    expect(new Headers(init?.headers).get('content-type')).toBe('application/grpc-web+proto');
   });
 
   it('retries after the declared delay and returns the successful response', async () => {

@@ -22,40 +22,82 @@ func New(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool}
 }
 
-func (r *Repository) SaveDraft(ctx context.Context, input *dataset.Dataset) error {
+// SaveEditedVersion publishes the complete snapshot only if the version the operator edited is still active.
+func (r *Repository) SaveEditedVersion(ctx context.Context, expected string, input *dataset.Dataset) error {
 	return pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
-		id := input.Snapshot.Version
+		var active string
+		if err := tx.QueryRow(ctx, "SELECT version_id FROM active_catalog WHERE singleton FOR UPDATE").Scan(&active); err != nil {
+			return fmt.Errorf("lock active catalog: %w", err)
+		}
 
-		inserted, err := tx.Exec(ctx, "INSERT INTO catalog_versions (id) VALUES ($1) ON CONFLICT DO NOTHING", id)
-		if err != nil || inserted.RowsAffected() == 0 {
+		if active != expected {
+			return errors.New("the active catalog changed during editing; reopen the command and try again")
+		}
+
+		if active == input.Snapshot.Version {
+			return nil
+		}
+
+		if err := saveVersion(ctx, tx, input); err != nil {
 			return err
 		}
 
-		batch := &pgx.Batch{}
-
-		for _, medium := range input.Snapshot.Media {
-			if medium.Size < 1 || medium.Size > dataset.MaxObjectSize {
-				return fmt.Errorf("invalid media size for %s", medium.LogicalId)
-			}
-
-			batch.Queue("INSERT INTO media_objects (sha256, bytes, content_type) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
-				medium.Sha256, int32(medium.Size), medium.ContentType)
-			batch.Queue("INSERT INTO catalog_media (version_id, kind, logical_id, sha256) VALUES ($1, $2, $3, $4)",
-				id, int32(medium.Kind), medium.LogicalId, medium.Sha256)
+		const publish = "UPDATE catalog_versions SET published_at = COALESCE(published_at, now()) WHERE id = $1"
+		if _, err := tx.Exec(ctx, publish, input.Snapshot.Version); err != nil {
+			return fmt.Errorf("publish edited catalog: %w", err)
 		}
 
-		if err := tx.SendBatch(ctx, batch).Close(); err != nil {
-			return fmt.Errorf("store catalog media: %w", err)
+		const activate = "UPDATE active_catalog SET version_id = $1 WHERE singleton"
+		if _, err := tx.Exec(ctx, activate, input.Snapshot.Version); err != nil {
+			return fmt.Errorf("activate edited catalog: %w", err)
 		}
 
-		if err := writeCatalogRows(ctx, tx, id, input.Source); err != nil {
-			return fmt.Errorf("store catalog fields: %w", err)
-		}
-
-		_, err = loadVersion(ctx, tx, id, false)
-
-		return err
+		return nil
 	})
+}
+
+func saveVersion(ctx context.Context, tx pgx.Tx, input *dataset.Dataset) error {
+	id := input.Snapshot.Version
+
+	inserted, err := tx.Exec(ctx, "INSERT INTO catalog_versions (id) VALUES ($1) ON CONFLICT DO NOTHING", id)
+	if err != nil {
+		return fmt.Errorf("store catalog version: %w", err)
+	}
+
+	if inserted.RowsAffected() != 0 {
+		if err := writeVersionRows(ctx, tx, input); err != nil {
+			return err
+		}
+	}
+
+	_, err = loadVersion(ctx, tx, id, false)
+
+	return err
+}
+
+func writeVersionRows(ctx context.Context, tx pgx.Tx, input *dataset.Dataset) error {
+	batch := &pgx.Batch{}
+
+	for _, medium := range input.Snapshot.Media {
+		if medium.Size < 1 || medium.Size > dataset.MaxObjectSize {
+			return fmt.Errorf("invalid media size for %s", medium.LogicalId)
+		}
+
+		batch.Queue("INSERT INTO media_objects (sha256, bytes, content_type) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+			medium.Sha256, int32(medium.Size), medium.ContentType)
+		batch.Queue("INSERT INTO catalog_media (version_id, kind, logical_id, sha256) VALUES ($1, $2, $3, $4)",
+			input.Snapshot.Version, int32(medium.Kind), medium.LogicalId, medium.Sha256)
+	}
+
+	if err := tx.SendBatch(ctx, batch).Close(); err != nil {
+		return fmt.Errorf("store catalog media: %w", err)
+	}
+
+	if err := writeCatalogRows(ctx, tx, input.Snapshot.Version, input.Source); err != nil {
+		return fmt.Errorf("store catalog fields: %w", err)
+	}
+
+	return nil
 }
 
 func (r *Repository) ActiveVersion(ctx context.Context) (string, error) {
@@ -99,28 +141,20 @@ LIMIT 1`
 	return hash, translateNotFound(err)
 }
 
-func (r *Repository) Activate(ctx context.Context, id string, initialOnly bool) error {
+func (r *Repository) ActivateReference(ctx context.Context, id string) error {
 	const query = `
 WITH activated AS (
     INSERT INTO active_catalog (singleton, version_id)
     SELECT true, candidate.id FROM catalog_versions candidate WHERE candidate.id = $1
-    ON CONFLICT (singleton) DO UPDATE SET version_id = EXCLUDED.version_id
-    WHERE NOT $2::boolean
+    ON CONFLICT (singleton) DO NOTHING
     RETURNING version_id
 )
 UPDATE catalog_versions v SET published_at = COALESCE(v.published_at, now())
 FROM activated WHERE v.id = activated.version_id`
 
-	result, err := r.pool.Exec(ctx, query, id, initialOnly)
-	if err != nil {
-		return err
-	}
+	_, err := r.pool.Exec(ctx, query, id)
 
-	if result.RowsAffected() == 0 && !initialOnly {
-		return errors.New("catalog version does not exist")
-	}
-
-	return nil
+	return err
 }
 
 func translateNotFound(err error) error {

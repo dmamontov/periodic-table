@@ -42,13 +42,13 @@ make local-up
 
 ## Документация
 
-- [Руководство](docs/catalog-deployment.ru.md) ([English](docs/catalog-deployment.md), [简体中文](docs/catalog-deployment.zh.md)). Локальная разработка, тесты, публикация коллекции, настройка своего сервера, перенос S3 и восстановление из резервной копии.
+- [Руководство](docs/catalog-deployment.ru.md) ([English](docs/catalog-deployment.md), [简体中文](docs/catalog-deployment.zh.md)). Локальная разработка, тесты, редактирование коллекции и вишлиста, настройка сервера, перенос S3 и восстановление из резервной копии.
 - [Локальный Compose](deploy/local/docker-compose.yml) и [серверный Compose](deploy/prod/docker-compose.yml). Серверный стек читает секреты из файлов и хранит данные на указанном диске.
 - [Vue и nginx](apps/web), [Бэкенд Go, CLI и миграции](apps/backend), [контракт gRPC-Web](proto).
 
 ## Как помочь проекту
 
-Для ошибки или правки справочника откройте [issue](https://github.com/dmamontov/periodic-table/issues). Укажите элемент, шаги воспроизведения и источник, если предлагаете исправить данные. Перед pull request запустите `make check`. Черновики коллекции, замеры, секреты и дампы храните за пределами Git.
+Для ошибки или правки справочника откройте [issue](https://github.com/dmamontov/periodic-table/issues). Укажите элемент, шаги воспроизведения и источник, если предлагаете исправить данные. Перед pull request запустите `make check`. Замеры, секреты и дампы базы храните за пределами Git.
 
 ## Данные и лицензия
 

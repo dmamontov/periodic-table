@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"bufio"
-	"context"
 	"encoding/json"
 	"encoding/xml"
 	"errors"
@@ -12,117 +10,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	catalogv1 "github.com/dmamontov/periodic-table/apps/backend/gen/catalog/v1"
 	"github.com/dmamontov/periodic-table/apps/backend/internal/config"
 	"github.com/dmamontov/periodic-table/apps/backend/internal/models/dataset"
 	"github.com/dmamontov/periodic-table/apps/backend/migrations"
 	"github.com/spf13/cobra"
 )
-
-func addProjectCommands(root, catalog *cobra.Command) {
-	root.AddCommand(newSitemapCommand(), newSpectrumCommand(), newCollectionCommand())
-
-	seed := &cobra.Command{Use: "seed DIRECTORY", Short: "Export the public reference catalog to a new draft", Args: cobra.ExactArgs(1)}
-	source := seed.Flags().String("source", "", "migration directory containing the public media")
-	seed.RunE = func(cmd *cobra.Command, args []string) error {
-		if err := dataset.ExportReference(referenceDirectory(*source), args[0]); err != nil {
-			return err
-		}
-
-		fmt.Fprintln(cmd.OutOrStdout(), "Exported reference catalog to", args[0])
-
-		return nil
-	}
-	catalog.AddCommand(seed, &cobra.Command{
-		Use: "reference", Short: "Print the public reference catalog", Args: cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			raw, err := dataset.ReferenceSource()
-			if err != nil {
-				return err
-			}
-
-			if _, err := cmd.OutOrStdout().Write(raw); err != nil {
-				return fmt.Errorf("write the public reference catalog: %w", err)
-			}
-
-			return nil
-		},
-	})
-
-	root.RunE = projectMenu
-}
-
-func projectMenu(cmd *cobra.Command, _ []string) error {
-	in, ok := cmd.InOrStdin().(*os.File)
-	if !ok {
-		return cmd.Help()
-	}
-
-	info, err := in.Stat()
-	if err != nil || info.Mode()&os.ModeCharDevice == 0 {
-		return cmd.Help()
-	}
-
-	reader := bufio.NewReader(in)
-
-	fmt.Fprintln(cmd.OutOrStdout(), "1. Manage collection\n2. Stage a spectrum XML\n3. Build sitemap\nEnter to exit")
-	fmt.Fprint(cmd.OutOrStdout(), "Project tool: ")
-
-	choice, err := readChoice(cmd.Context(), reader)
-	if errors.Is(err, context.Canceled) {
-		return nil
-	}
-
-	if err != nil {
-		return fmt.Errorf("read project tool: %w", err)
-	}
-
-	var args []string
-
-	switch choice {
-	case "1":
-		args = []string{"collection"}
-	case "2":
-		args = []string{"spectrum"}
-
-		for _, prompt := range []string{"Path to XML: ", "Spectrum ID: "} {
-			fmt.Fprint(cmd.OutOrStdout(), prompt)
-
-			value, err := readChoice(cmd.Context(), reader)
-			if errors.Is(err, context.Canceled) {
-				return nil
-			}
-
-			if err != nil {
-				return fmt.Errorf("read spectrum prompt: %w", err)
-			}
-
-			args = append(args, value)
-		}
-	case "3":
-		args = []string{"sitemap"}
-	case "":
-		return nil
-	default:
-		return errors.New("unknown project tool")
-	}
-
-	command, commandArgs, err := cmd.Find(args)
-	if err != nil {
-		return err
-	}
-
-	if command.Args != nil {
-		if err := command.Args(command, commandArgs); err != nil {
-			return err
-		}
-	}
-
-	command.SetContext(cmd.Context())
-	command.SetIn(reader)
-
-	return command.RunE(command, commandArgs)
-}
 
 func projectFile(path string) string {
 	current, err := os.Getwd()
@@ -145,29 +37,8 @@ func projectFile(path string) string {
 	}
 }
 
-func referenceDirectory(explicit string) string {
-	if explicit != "" {
-		return explicit
-	}
-
+func referenceDirectory() string {
 	return config.Value("CATALOG_SEED_DIR", projectFile(filepath.Join("apps/backend", migrations.ReferenceMediaDir)))
-}
-
-func defaultDraft(explicit string) (string, error) {
-	if explicit != "" {
-		return explicit, nil
-	}
-
-	if directory := os.Getenv("CATALOG_DRAFT_DIR"); directory != "" {
-		return directory, nil
-	}
-
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", err
-	}
-
-	return filepath.Join(home, ".local", "share", "periodic-table", "draft"), nil
 }
 
 func newSitemapCommand() *cobra.Command {
@@ -252,41 +123,6 @@ func writeSitemap(symbols []string, config, output string) (int, error) {
 	}
 
 	return len(document.URLs), nil
-}
-
-func newSpectrumCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "spectrum INPUT.xml ID", Short: "Validate and stage the original spectrum XML", Args: cobra.ExactArgs(2)}
-	draft := cmd.Flags().String("draft", "", "private draft directory")
-	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		if !dataset.ValidID(args[1]) {
-			return errors.New("invalid spectrum ID")
-		}
-
-		directory, err := defaultDraft(*draft)
-		if err != nil {
-			return err
-		}
-
-		data, err := dataset.ReadSpectrum(args[0])
-		if err != nil {
-			return err
-		}
-
-		path := filepath.Join(directory, dataset.ObjectPath(catalogv1.MediaKind_MEDIA_KIND_GAMMA_SPECTRUM, args[1]))
-		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
-			return err
-		}
-
-		if err := writeAtomic(path, data, 0600); err != nil {
-			return err
-		}
-
-		fmt.Fprintln(cmd.OutOrStdout(), "Staged", path)
-
-		return nil
-	}
-
-	return cmd
 }
 
 func writeAtomic(path string, data []byte, mode os.FileMode) error {

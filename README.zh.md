@@ -42,13 +42,13 @@ make local-up
 
 ## 文档
 
-- [维护指南](docs/catalog-deployment.zh.md)（[English](docs/catalog-deployment.md)、[Русский](docs/catalog-deployment.ru.md)）。本地开发、测试、发布收藏、自建服务器、S3 迁移和恢复备份。
+- [维护指南](docs/catalog-deployment.zh.md)（[English](docs/catalog-deployment.md)、[Русский](docs/catalog-deployment.ru.md)）。本地开发、测试、编辑收藏和愿望清单、自建服务器、S3 迁移和恢复备份。
 - [本地 Compose](deploy/local/docker-compose.yml)和[生产 Compose](deploy/prod/docker-compose.yml)。生产环境从文件读取密钥，并把数据写入指定磁盘。
 - [Vue 和 nginx](apps/web)、[Go 后端、CLI 和迁移](apps/backend)、[gRPC-Web 接口定义](proto)。
 
 ## 参与贡献
 
-遇到错误或发现参考数据需要修正时，请提交 [issue](https://github.com/dmamontov/periodic-table/issues)。写明元素、复现步骤，以及适用的资料来源。提交 pull request 前运行 `make check`。收藏草稿、测量文件、密钥和数据库备份应存放在 Git 之外。
+遇到错误或发现参考数据需要修正时，请提交 [issue](https://github.com/dmamontov/periodic-table/issues)。写明元素、复现步骤，以及适用的资料来源。提交 pull request 前运行 `make check`。测量文件、密钥和数据库备份应存放在 Git 之外。
 
 ## 数据与许可证
 

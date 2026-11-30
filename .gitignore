@@ -64,7 +64,7 @@ apps/web/public/sitemap.xml
 # Scratch / local-only files
 tmp/
 
-# Local collection drafts, spectra and research outputs
+# Private collection files, spectra and research outputs
 catalog.json
 collection-spectra/
 .catalog-data/

@@ -1,10 +1,9 @@
 package dataset_test
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -27,16 +26,7 @@ type elementSource struct {
 	Detail json.RawMessage   `json:"detail"`
 }
 
-func fixture(t *testing.T) (string, catalogSource) {
-	t.Helper()
-
-	directory := t.TempDir()
-	for _, folder := range []string{"element-images", "element-spectra", "grid-structures", "collection-spectra"} {
-		if err := os.MkdirAll(filepath.Join(directory, "media", folder), 0700); err != nil {
-			t.Fatal(err)
-		}
-	}
-
+func fixture() catalogSource {
 	elements := make([]elementSource, 118)
 	for i := range elements {
 		symbol := fmt.Sprintf("%c%c", 'A'+i/26, 'a'+i%26)
@@ -48,29 +38,16 @@ func fixture(t *testing.T) (string, catalogSource) {
 		}
 	}
 
-	input := catalogSource{
+	return catalogSource{
 		Elements: elements,
 		Collection: map[string]json.RawMessage{
 			"Aa": json.RawMessage(`{"history":[{"spectrum":{"id":"example","backgroundSpectrumId":"background"}}]}`),
 		},
 		Wishlist: map[string]json.RawMessage{"Ab": json.RawMessage(`[{"isotope":"","status":"ordered"}]`)},
 	}
-
-	file(t, directory, dataset.ObjectPath(catalogv1.MediaKind_MEDIA_KIND_GAMMA_SPECTRUM, "example"), example)
-	file(t, directory, dataset.ObjectPath(catalogv1.MediaKind_MEDIA_KIND_GAMMA_SPECTRUM, "background"), example)
-
-	return directory, input
 }
 
-func file(t *testing.T, directory, path, value string) {
-	t.Helper()
-
-	if err := os.WriteFile(filepath.Join(directory, path), []byte(value), 0600); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func save(t *testing.T, directory string, input catalogSource) {
+func build(t *testing.T, input catalogSource) (*dataset.Dataset, error) {
 	t.Helper()
 
 	raw, err := json.Marshal(input)
@@ -78,20 +55,26 @@ func save(t *testing.T, directory string, input catalogSource) {
 		t.Fatal(err)
 	}
 
-	file(t, directory, "catalog.json", string(raw))
+	hash := fmt.Sprintf("%x", sha256.Sum256([]byte(example)))
+	size := uint32(len(example))
+	kind := catalogv1.MediaKind_MEDIA_KIND_GAMMA_SPECTRUM
+
+	return dataset.Build(raw, []*catalogv1.Media{
+		{Kind: kind, LogicalId: "background", Sha256: hash, Size: size, ContentType: "application/xml"},
+		{Kind: kind, LogicalId: "example", Sha256: hash, Size: size, ContentType: "application/xml"},
+	})
 }
 
-func TestLoadDeterministicSnapshot(t *testing.T) {
-	path, input := fixture(t)
-	save(t, path, input)
+func TestBuildDeterministicSnapshot(t *testing.T) {
+	input := fixture()
 
-	first, err := dataset.Load(path)
+	first, err := build(t, input)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	if !dataset.ValidHash(first.Snapshot.Version) || len(first.Snapshot.Elements) != 118 ||
-		len(first.Snapshot.Media) != 2 || len(first.Objects) != 1 ||
+		len(first.Snapshot.Media) != 2 ||
 		len(first.Snapshot.Collection) != 1 || len(first.Snapshot.Wishlist) != 1 {
 		t.Fatalf("unexpected catalog version or data counts")
 	}
@@ -103,100 +86,72 @@ func TestLoadDeterministicSnapshot(t *testing.T) {
 
 	input.Elements[0].Base = json.RawMessage(`{"col":1,"row":1,"number":1,"symbol":"Aa"}`)
 	input.Elements[0], input.Elements[1] = input.Elements[1], input.Elements[0]
-	save(t, path, input)
 
-	second, err := dataset.Load(path)
+	second, err := build(t, input)
 	if err != nil || first.Snapshot.Version != second.Snapshot.Version {
 		t.Fatalf("key and element order changed the content address: %v", err)
 	}
 }
 
-func TestLoadRejectsBrokenCatalogs(t *testing.T) {
+func TestBuildRejectsBrokenCatalogs(t *testing.T) {
 	tests := []struct {
 		name string
-		edit func(*testing.T, string, *catalogSource)
+		edit func(*catalogSource)
 		want string
 	}{
-		{"partial reference catalog", func(_ *testing.T, _ string, input *catalogSource) {
+		{"partial reference catalog", func(input *catalogSource) {
 			input.Elements = input.Elements[:117]
 		}, "expected 118"},
-		{"duplicate element", func(_ *testing.T, _ string, input *catalogSource) {
+		{"duplicate element", func(input *catalogSource) {
 			input.Elements[1].Symbol = "Aa"
 		}, "duplicate element"},
-		{"missing translation", func(_ *testing.T, _ string, input *catalogSource) {
+		{"missing translation", func(input *catalogSource) {
 			delete(input.Elements[0].Name, "zh")
 		}, "expected names"},
-		{"invalid base", func(_ *testing.T, _ string, input *catalogSource) {
+		{"invalid base", func(input *catalogSource) {
 			input.Elements[0].Base = json.RawMessage(`{}`)
 		}, "invalid base"},
-		{"invalid detail", func(_ *testing.T, _ string, input *catalogSource) {
+		{"invalid detail", func(input *catalogSource) {
 			input.Elements[0].Detail = json.RawMessage(`{"overview":[]}`)
 		}, "cannot unmarshal"},
-		{"unknown collection symbol", func(_ *testing.T, _ string, input *catalogSource) {
+		{"unknown collection symbol", func(input *catalogSource) {
 			input.Collection["Invalid"] = json.RawMessage(`{}`)
 		}, "unknown element"},
-		{"invalid sample", func(_ *testing.T, _ string, input *catalogSource) {
+		{"invalid sample", func(input *catalogSource) {
 			input.Collection["Aa"] = json.RawMessage(`[]`)
 		}, "invalid collection entry"},
-		{"missing background", func(_ *testing.T, _ string, input *catalogSource) {
+		{"missing background", func(input *catalogSource) {
 			input.Collection["Aa"] = json.RawMessage(`{"spectrum":{"id":"example","backgroundSpectrumId":"missing"}}`)
 		}, "missing spectrum"},
-		{"invalid wishlist", func(_ *testing.T, _ string, input *catalogSource) {
+		{"invalid wishlist", func(input *catalogSource) {
 			input.Wishlist["Aa"] = json.RawMessage(`null`)
 		}, "invalid wishlist"},
-		{"missing image", func(_ *testing.T, _ string, input *catalogSource) {
+		{"missing image", func(input *catalogSource) {
 			input.Elements[0].Detail = json.RawMessage(`{"overview":{"hasImage":true}}`)
 		}, "missing element photo"},
-		{"missing optical spectrum", func(_ *testing.T, _ string, input *catalogSource) {
+		{"missing optical spectrum", func(input *catalogSource) {
 			input.Elements[0].Detail = json.RawMessage(`{"overview":{"hasSpectre":true}}`)
 		}, "missing optical spectrum"},
-		{"missing grid", func(_ *testing.T, _ string, input *catalogSource) {
+		{"missing grid", func(input *catalogSource) {
 			input.Elements[0].Detail = json.RawMessage(`{"grid":{"structureCode":"1 | 12"}}`)
 		}, "missing crystal structure"},
-		{"malformed archive", func(t *testing.T, path string, _ *catalogSource) {
-			file(t, path, "media/collection-spectra/invalid.xml", "<XML>")
-		}, "invalid.xml"},
-		{"unrecognized image content", func(t *testing.T, path string, _ *catalogSource) {
-			file(t, path, "media/element-images/1.jpg", "not a jpeg")
-		}, "expected image/jpeg"},
-		{"unrecognized image ID", func(t *testing.T, path string, _ *catalogSource) {
-			file(t, path, "media/element-images/999.jpg", "fake")
-		}, "invalid numeric media id"},
-		{"unrecognized XML ID", func(t *testing.T, path string, _ *catalogSource) {
-			file(t, path, "media/collection-spectra/Uppercase.xml", example)
-		}, "invalid spectrum id"},
-		{"wrong file size", func(t *testing.T, path string, _ *catalogSource) {
-			file(t, path, "media/element-images/1.jpg", "")
-		}, "invalid file size"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			path, input := fixture(t)
-			tc.edit(t, path, &input)
-			save(t, path, input)
+			input := fixture()
+			tc.edit(&input)
 
-			if _, err := dataset.Load(path); err == nil || !strings.Contains(err.Error(), tc.want) {
+			if _, err := build(t, input); err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("expected %q, got %v", tc.want, err)
 			}
 		})
 	}
 }
 
-func TestInvalidCatalogFile(t *testing.T) {
-	path := t.TempDir()
-	if _, err := dataset.Load(filepath.Join(path, "missing")); err == nil {
-		t.Fatal("missing draft directory was accepted")
-	}
-
-	if _, err := dataset.Load(path); err == nil {
-		t.Fatal("missing catalog.json was accepted")
-	}
-
+func TestInvalidCatalogDocument(t *testing.T) {
 	for _, bad := range []string{`{"unrecognized":7}`, `{"elements":[]} {}`, "["} {
-		file(t, path, "catalog.json", bad)
-
-		if _, err := dataset.Load(path); err == nil {
-			t.Fatalf("accepted incomplete source %q", bad)
+		if _, err := dataset.Build([]byte(bad), nil); err == nil {
+			t.Fatalf("accepted invalid catalog document %q", bad)
 		}
 	}
 }

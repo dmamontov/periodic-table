@@ -15,7 +15,7 @@ function referenceFixture() {
     },
     load(id: string) {
       if (id !== resolvedId) return;
-      fixture ??= execFileSync('go', ['run', './apps/backend/cmd/periodic', 'catalog', 'reference'], {
+      fixture ??= execFileSync('go', ['run', './apps/backend/tests/fixtures/reference'], {
         cwd: fileURLToPath(new URL('../../', import.meta.url)),
         encoding: 'utf8',
         maxBuffer: 2 * 1024 * 1024,

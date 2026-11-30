@@ -47,7 +47,7 @@ CATALOG_API_URL=http://localhost:3003 pnpm dev
 
 Open [localhost:5173](http://localhost:5173) for hot reload. Use the nginx build on port 3003 to test the service worker and offline caching. The web container runs nginx. Node and Go run during the image build.
 
-Go code is in [`apps/backend`](../apps/backend). `internal/delivery` handles gRPC-Web and HTTP. `internal/usecases/catalog` coordinates imports, publication and export. `internal/repository` contains the PostgreSQL and S3 adapters. Go tests mirror the package paths under [`apps/backend/tests`](../apps/backend/tests).
+Go code is in [`apps/backend`](../apps/backend). `internal/delivery` handles gRPC-Web and HTTP. `internal/usecases/catalog` coordinates public bootstrap and owner edits. `internal/repository` contains the PostgreSQL and S3 adapters. Go tests mirror the package paths under [`apps/backend/tests`](../apps/backend/tests).
 
 ## Run the tests
 
@@ -84,45 +84,30 @@ unset COMPOSE_PROJECT_NAME WEB_PORT SITE_URL PLAYWRIGHT_MODULE
 
 With Playwright installed, `PLAYWRIGHT_MODULE="$browser_tools/node_modules/playwright" make test-e2e` runs the same test and cleans up its Compose project. Set `TEST_WEB_PORT` if port 13003 is in use.
 
-The fresh test runs SQL with the catalog inactive, simulates an unavailable S3 endpoint, then retries bootstrap. It checks import and export, a failed publication, gRPC-Web, offline routes, original XML, API rate limits and media delivery. For a manual check, visit the built site in a fresh browser profile. In DevTools, look for a POST whose URL contains `/api/catalog.v1.CatalogService/` and a response with content type `application/grpc-web+proto`. In the console, wait until `document.documentElement.dataset.offline` returns `"ready"`. Switch DevTools to Offline, then open `/element/fe` and check its photo. On a test catalog with a measurement, open `/collection`, render the chart and download its original XML. [CI workflow](../.github/workflows/ci.yml)
+The fresh test runs SQL with the catalog inactive, simulates an unavailable S3 endpoint, then retries bootstrap. It saves and edits a collection sample and a wishlist candidate, tests a cancelled edit and an unavailable S3 endpoint, then checks gRPC-Web, offline routes, original XML and API limits. For a manual check, visit the built site in a fresh browser profile. In DevTools, find the POST requests to `/api/catalog/version` and `/api/catalog/snapshot`. Check that the responses have content type `application/grpc-web+proto`. In the console, wait until `document.documentElement.dataset.offline` returns `"ready"`. Switch DevTools to Offline, then open `/element/fe` and check its photo. On a test catalog with a measurement, open `/collection`, render the chart and download its original XML. [CI workflow](../.github/workflows/ci.yml)
 
 ## Keep collection data outside Git
 
-Keep sample records, acquisition history, wishlists, RadiaCode measurements and database dumps outside the checkout. The web API publishes catalog data for anonymous downloads and offline use. Keep private notes out of any version you publish.
+Keep measurements, credentials and backup files outside the checkout. The public API includes saved collection entries and wishlist candidates for offline use.
+
+Start the local stack, then run the owner CLI in an interactive terminal.
 
 ```sh
-umask 077
-export CATALOG_DRAFT_DIR="$HOME/.local/share/periodic-table/draft"
-mkdir -p "$(dirname "$CATALOG_DRAFT_DIR")"
-go run ./apps/backend/cmd/periodic catalog seed "$CATALOG_DRAFT_DIR"
+docker compose -f deploy/local/docker-compose.yml run --rm --no-deps catalog-init collection Fe
+docker compose -f deploy/local/docker-compose.yml run --rm --no-deps catalog-init wishlist Fe
 ```
 
-Use `catalog seed` for a new draft. It writes an editable `catalog.json` and copies the public media. To continue an existing collection, export its version into a new directory with `periodic catalog export VERSION DIRECTORY` or start from a portable backup.
+Omit the symbol to select an element in the form. For screen-reader prompts, add `--accessible`. The collection form loads the current sample. The wishlist form lets you add a candidate or select one to edit. Review the confirmation before saving. Each save activates a new catalog version in PostgreSQL, which the browser can download for offline use. On the server, use the `pc` function below in place of the local Compose command.
+
+To attach a measurement, mount the original XML read-only and enter its container path in the spectrum field.
 
 ```sh
-go run ./apps/backend/cmd/periodic spectrum /path/to/measurement.xml example-spectrum
-go run ./apps/backend/cmd/periodic collection Fe
+docker compose -f deploy/local/docker-compose.yml run --rm --no-deps \
+  -v "/absolute/path/measurement.xml:/input/measurement.xml:ro" \
+  catalog-init collection U
 ```
 
-The CLI validates the measurement and copies the original XML to `media/collection-spectra/`. Set `collection.Fe.spectrum.id` to `example-spectrum` and `filename` to the download name. To include a background measurement, stage its XML and set `backgroundSpectrumId` to its filename stem. The collection editor opens the chosen element as JSON in `$VISUAL` or `$EDITOR`. The browser renders the chart from the same XML served by the download link.
-
-### Validate, import and publish
-
-These commands use the local Compose stack. On the server, replace `docker compose -f deploy/local/docker-compose.yml` with the `pc` function below.
-
-```sh
-docker compose -f deploy/local/docker-compose.yml run -T --rm --no-deps \
-  --user "$(id -u):$(id -g)" -v "$CATALOG_DRAFT_DIR:/draft:ro" \
-  catalog-init catalog validate /draft
-
-version=$(docker compose -f deploy/local/docker-compose.yml run -T --rm --no-deps \
-  --user "$(id -u):$(id -g)" -v "$CATALOG_DRAFT_DIR:/draft:ro" \
-  catalog-init catalog import /draft)
-
-docker compose -f deploy/local/docker-compose.yml run -T --rm --no-deps catalog-init catalog publish "$version"
-```
-
-Import `catalog.json` and its media as one draft. A repeated import returns the same version ID. Publication checks the referenced S3 objects and updates the active version in a PostgreSQL transaction. Save the version ID with your backup. To reactivate an earlier published version, use `catalog rollback VERSION` through the same owner CLI.
+The CLI checks the XML and its checksum in MinIO before saving the new catalog version. Leave the spectrum field blank to keep the existing measurement. The database stores its reference and the browser renders the chart from the original XML.
 
 ## Deploy on one Linux server
 
@@ -160,7 +145,7 @@ Edit `/etc/periodic/compose.env` to match your host.
 ```dotenv
 CATALOG_DATA_DIR=/srv/data/periodic-table
 CATALOG_SECRETS_DIR=/etc/periodic/secrets
-CATALOG_IMAGE_TAG=v1.0.2
+CATALOG_IMAGE_TAG=v1.0.3
 WEB_PORT=3003
 ```
 
@@ -189,6 +174,8 @@ Run `pc run -T --rm --no-deps catalog-init migrate up` after PostgreSQL and S3 a
 
 ### Put HTTPS in front of nginx
 
+Keep the origin Cache-Control headers for `/`, `/index.html` and `/sw.js`. If you use Nginx Proxy Manager, leave **Cache Assets** off for this proxy host. The web container sets cache headers for versioned assets.
+
 Install Caddy on the host and add a site block to its Caddyfile and replace `table.example.com` with your domain. Caddy forwards the site, both gRPC-Web methods and media through the same origin. Verify DNS, test the configuration and reload Caddy. [Caddy reverse proxy example](https://caddyserver.com/docs/quick-starts/reverse-proxy)
 
 ```caddyfile
@@ -205,15 +192,15 @@ curl --fail --silent --output /dev/null https://table.example.com/
 
 Check the HTTPS site in the browser using the online and offline steps above. If nginx sees only the proxy IP in its access log, its per-IP API limits will apply to that shared address. Use a read-only nginx fragment in `/etc/nginx/conf.d/` to set `real_ip_header X-Forwarded-For;` and `set_real_ip_from` to the exact trusted peer address nginx sees. Keep the web port on loopback and confirm that a client-supplied header cannot spoof the address through your ingress. Media URLs use the separate nginx cache and do not share catalog RPC limits. [Caddy proxy headers](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#defaults) · [nginx real IP module](https://nginx.org/en/docs/http/ngx_http_realip_module.html)
 
-### Roll back a catalog publication
+### Test a migration downgrade
 
-Run `pc run -T --rm --no-deps catalog-init catalog rollback VERSION` to reactivate a published catalog version. Use a disposable database to test `migrate down`. Each SQL migration has a paired `.down.sql` file.
+Use a disposable database to test `migrate down`. Each SQL migration has a paired `.down.sql` file.
 
 ## Move the S3 bucket
 
-Keep the public asset files in the [reference migration directory](../apps/backend/migrations/000002/media). The [paired SQL data migration](../apps/backend/migrations/000002_seed_public_catalog.up.sql) records their hashes, sizes and content types. `migrate up` writes the files to immutable `catalog/<sha256>` keys with conditional uploads, then reads them back to check their hashes. An interrupted run can reuse the files it already uploaded. SQL downgrade and catalog rollback leave the S3 objects available to other versions. [S3 conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) · [S3 upload checksums](https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity-upload.html)
+Keep the public asset files in the [reference migration directory](../apps/backend/migrations/000002/media). The [paired SQL data migration](../apps/backend/migrations/000002_seed_public_catalog.up.sql) records their hashes, sizes and content types. `migrate up` writes the files to immutable `catalog/<sha256>` keys with conditional uploads, then reads them back to check their hashes. An interrupted run can reuse the files it already uploaded. SQL downgrades leave the S3 objects available to other versions. [S3 conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) · [S3 upload checksums](https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity-upload.html)
 
-Configure private rclone remotes named `catalog-old` and `catalog-new` for the two MinIO instances. Run `s3-init` on the destination stack to create the bucket. Use the configured bucket name in the commands below. You can make the first copy while serving traffic. Pause catalog imports and publications for the final copy and verification.
+Configure private rclone remotes named `catalog-old` and `catalog-new` for the two MinIO instances. Run `s3-init` on the destination stack to create the bucket. Use the configured bucket name in the commands below. You can make the first copy while serving traffic. Pause collection and wishlist edits for the final copy and verification.
 
 ```sh
 rclone copy --metadata --immutable --dry-run catalog-old:catalog/catalog catalog-new:catalog/catalog
@@ -246,11 +233,11 @@ Compare the destination with the SQL manifest. Configure the destination AWS CLI
 )
 ```
 
-Start a separate Compose project with its own `CATALOG_DATA_DIR` and port to verify the destination before switching traffic. Export the active catalog through the owner CLI and verify HTTPS in a fresh browser profile. Keep the source bucket and access to it through validation. [rclone copy](https://rclone.org/commands/rclone_copy/) · [rclone check](https://rclone.org/commands/rclone_check/)
+Start a separate Compose project with its own `CATALOG_DATA_DIR` and port to verify the destination before switching traffic. Check the active catalog version and verify HTTPS in a fresh browser profile. Keep the source bucket and access to it through validation. [rclone copy](https://rclone.org/commands/rclone_copy/) · [rclone check](https://rclone.org/commands/rclone_check/)
 
 ## Back up and restore
 
-Pause imports and publications while you capture a database dump and its corresponding objects. Store both on a separate backup destination. PostgreSQL's custom format supports archive inspection and restore. The portable export covers one catalog version and checks each object's SHA-256 while downloading it. Use the S3 copy procedure above to back up all keys and metadata to a separate bucket for a full database restore. [PostgreSQL pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) · [PostgreSQL pg_restore](https://www.postgresql.org/docs/17/app-pgrestore.html)
+Pause collection and wishlist edits while you capture a database dump and its S3 objects. Store both on a separate backup destination. Use the S3 copy procedure above to back up all keys with their metadata. PostgreSQL's custom format supports archive inspection and restore. [PostgreSQL pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) · [PostgreSQL pg_restore](https://www.postgresql.org/docs/17/app-pgrestore.html)
 
 ```sh
 umask 077
@@ -259,11 +246,9 @@ active=$(pc exec -T postgres psql -U catalog_owner -d catalog -Atc 'SELECT versi
 printf '%s\n' "$active" > "$backup_dir/active-version"
 pc exec -T postgres pg_dump -U catalog_owner -Fc catalog > "$backup_dir/catalog.pg.dump"
 pc exec -T postgres pg_restore --list < "$backup_dir/catalog.pg.dump"
-pc run -T --rm --no-deps --user "$(id -u):$(id -g)" \
-  -v "$backup_dir:/out" catalog-init catalog export "$active" /out/draft
 ```
 
-Create `/etc/periodic/restore.env` from the production example. Use a new data directory, separate S3 backup credentials or an empty restore bucket, and an unused `WEB_PORT`. Start PostgreSQL and S3. Into the initialized, empty target database, run `pg_restore` with `--exit-on-error --no-owner --no-privileges`. Check that the restore owner and reader match the roles in the PostgreSQL init script. Restore the matching S3 objects, run the bucket checks above, apply pending migrations and start the app. Verify the active version and run the browser smoke check before changing live traffic. If you have only the portable draft, import and publish it on a new stack to recover that version.
+Create `/etc/periodic/restore.env` from the production example. Use a new data directory, separate S3 backup credentials or an empty restore bucket, and an unused `WEB_PORT`. Start PostgreSQL and S3. Into the initialized, empty target database, run `pg_restore` with `--exit-on-error --no-owner --no-privileges`. Check that the restore owner and reader match the roles in the PostgreSQL init script. Restore the matching S3 objects, run the bucket checks above, apply pending migrations and start the app. Verify the active version and run the browser smoke check before changing live traffic.
 
 ```sh
 restore_pc() {

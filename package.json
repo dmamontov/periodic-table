@@ -1,6 +1,6 @@
 {
   "name": "periodic-table-monorepo",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "packageManager": "pnpm@10.17.1",
   "scripts": {
@@ -13,9 +13,6 @@
     "test": "pnpm --dir apps/web run test",
     "test:coverage": "pnpm --dir apps/web run test:coverage",
     "check": "pnpm --dir apps/web run check",
-    "cli": "go run ./apps/backend/cmd/periodic",
-    "data:spectrum:convert": "go run ./apps/backend/cmd/periodic spectrum",
-    "data:collection:edit": "go run ./apps/backend/cmd/periodic collection",
-    "data:seed:export": "go run ./apps/backend/cmd/periodic catalog seed"
+    "cli": "go run ./apps/backend/cmd/periodic"
   }
 }

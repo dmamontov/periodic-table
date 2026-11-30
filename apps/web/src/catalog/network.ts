@@ -1,6 +1,9 @@
 import { createClient } from '@connectrpc/connect';
 import { createGrpcWebTransport } from '@connectrpc/connect-web';
 import { CatalogService } from '../gen/catalog/v1/catalog_pb';
+import { catalogRoutes } from './routes';
+
+const routes: Record<keyof typeof CatalogService.method, { alias: string }> = catalogRoutes;
 
 const fetchWithRateLimits: typeof fetch = async (input, init) => {
   for (let attempt = 0; ; attempt++) {
@@ -24,6 +27,13 @@ export function catalogClient() {
       useBinaryFormat: true,
       defaultTimeoutMs: 15000,
       fetch: fetchWithRateLimits,
+      interceptors: [
+        (next) => (request) => {
+          // This transport serves only the methods defined in CatalogService.
+          const method = request.method.localName as keyof typeof routes;
+          return next({ ...request, url: new URL(routes[method].alias, request.url).href });
+        },
+      ],
     }),
   );
 }

@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -19,7 +18,7 @@ import (
 
 type referenceCatalog struct {
 	snapshot *catalogv1.GetCatalogSnapshotResponse
-	activate func(string, bool) error
+	activate func(string) error
 }
 
 func (r referenceCatalog) LoadVersion(_ context.Context, id string, publishedOnly bool) (*dataset.Dataset, error) {
@@ -30,12 +29,16 @@ func (r referenceCatalog) LoadVersion(_ context.Context, id string, publishedOnl
 	return &dataset.Dataset{Snapshot: r.snapshot}, nil
 }
 
-func (r referenceCatalog) Activate(_ context.Context, id string, initialOnly bool) error {
-	return r.activate(id, initialOnly)
+func (r referenceCatalog) ActivateReference(_ context.Context, id string) error {
+	return r.activate(id)
 }
 
-func (referenceCatalog) SaveDraft(context.Context, *dataset.Dataset) error {
-	return errors.New("unexpected draft write")
+func (referenceCatalog) ActiveVersion(context.Context) (string, error) {
+	return "", errors.New("unexpected active version lookup")
+}
+
+func (referenceCatalog) SaveEditedVersion(context.Context, string, *dataset.Dataset) error {
+	return errors.New("unexpected edited version write")
 }
 
 type referenceObjects struct {
@@ -49,14 +52,6 @@ func (r referenceObjects) Put(_ context.Context, _ *catalogv1.Media, data []byte
 
 func (r referenceObjects) VerifyContent(context.Context, *catalogv1.Media) error {
 	return r.verifyContent()
-}
-
-func (referenceObjects) Verify(context.Context, *catalogv1.Media) error {
-	return errors.New("unexpected metadata-only check")
-}
-
-func (referenceObjects) Get(context.Context, string) (io.ReadCloser, error) {
-	return nil, errors.New("unexpected object download")
 }
 
 func TestPublicMigrationActivatesOnlyAfterVerifyingS3(t *testing.T) {
@@ -75,7 +70,7 @@ func TestPublicMigrationActivatesOnlyAfterVerifyingS3(t *testing.T) {
 
 	dir := t.TempDir()
 
-	file := filepath.Join(dir, dataset.ObjectPath(medium.Kind, medium.LogicalId))
+	file := filepath.Join(dir, "media", "grid-structures", "1.gif")
 	if err := os.MkdirAll(filepath.Dir(file), 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -99,10 +94,10 @@ func TestPublicMigrationActivatesOnlyAfterVerifyingS3(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			var calls []string
 
-			repository := referenceCatalog{snapshot: snapshot, activate: func(id string, initialOnly bool) error {
+			repository := referenceCatalog{snapshot: snapshot, activate: func(id string) error {
 				calls = append(calls, "activate")
 
-				if id != migrations.ReferenceVersion || !initialOnly {
+				if id != migrations.ReferenceVersion {
 					t.Fatal("reference migration must preserve an active version")
 				}
 

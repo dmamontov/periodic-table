@@ -13,12 +13,12 @@ import (
 func (u *UseCase) InstallReference(ctx context.Context, path string) error {
 	id := migrations.ReferenceVersion
 
-	draft, err := u.catalog.LoadVersion(ctx, id, false)
+	version, err := u.catalog.LoadVersion(ctx, id, false)
 	if err != nil {
 		return err
 	}
 
-	snapshot := draft.Snapshot
+	snapshot := version.Snapshot
 	if snapshot.Version != id || len(snapshot.Elements) != 118 || len(snapshot.Media) == 0 ||
 		len(snapshot.Collection) != 0 || len(snapshot.Wishlist) != 0 {
 		return errors.New("invalid migrated public catalog snapshot")
@@ -39,5 +39,5 @@ func (u *UseCase) InstallReference(ctx context.Context, path string) error {
 		}
 	}
 
-	return u.catalog.Activate(ctx, id, true)
+	return u.catalog.ActivateReference(ctx, id)
 }

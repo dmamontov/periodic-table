@@ -3,23 +3,21 @@ package catalog
 import (
 	"context"
 	"fmt"
-	"io"
 
 	catalogv1 "github.com/dmamontov/periodic-table/apps/backend/gen/catalog/v1"
 	"github.com/dmamontov/periodic-table/apps/backend/internal/models/dataset"
 )
 
 type catalogRepository interface {
-	SaveDraft(context.Context, *dataset.Dataset) error
+	ActiveVersion(context.Context) (string, error)
+	SaveEditedVersion(context.Context, string, *dataset.Dataset) error
 	LoadVersion(context.Context, string, bool) (*dataset.Dataset, error)
-	Activate(context.Context, string, bool) error
+	ActivateReference(context.Context, string) error
 }
 
 type objectRepository interface {
 	Put(context.Context, *catalogv1.Media, []byte) error
-	Verify(context.Context, *catalogv1.Media) error
 	VerifyContent(context.Context, *catalogv1.Media) error
-	Get(context.Context, string) (io.ReadCloser, error)
 }
 
 type UseCase struct {
@@ -29,29 +27,6 @@ type UseCase struct {
 
 func New(catalog catalogRepository, objects objectRepository) *UseCase {
 	return &UseCase{catalog: catalog, objects: objects}
-}
-
-func (u *UseCase) Import(ctx context.Context, input *dataset.Dataset) error {
-	if err := u.uploadObjects(ctx, input.Snapshot.Media, input.Objects); err != nil {
-		return err
-	}
-
-	return u.catalog.SaveDraft(ctx, input)
-}
-
-func (u *UseCase) Publish(ctx context.Context, id string, publishedOnly bool) error {
-	version, err := u.catalog.LoadVersion(ctx, id, publishedOnly)
-	if err != nil {
-		return err
-	}
-
-	for _, medium := range distinctMedia(version.Snapshot.Media) {
-		if err := u.objects.Verify(ctx, medium); err != nil {
-			return fmt.Errorf("verify %s: %w", medium.LogicalId, err)
-		}
-	}
-
-	return u.catalog.Activate(ctx, id, false)
 }
 
 func (u *UseCase) uploadObjects(ctx context.Context, media []*catalogv1.Media, data map[string][]byte) error {

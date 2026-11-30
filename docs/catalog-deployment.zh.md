@@ -47,7 +47,7 @@ CATALOG_API_URL=http://localhost:3003 pnpm dev
 
 在 [localhost:5173](http://localhost:5173) 开发，页面会热更新。请在端口 3003 的 nginx 构建上测试 Service Worker 和离线缓存。Web 容器运行 nginx，镜像构建阶段使用 Node 和 Go。
 
-Go 代码位于 [`apps/backend`](../apps/backend)。`internal/delivery` 处理 gRPC-Web 和 HTTP 请求。`internal/usecases/catalog` 负责导入、发布和导出。`internal/repository` 包含 PostgreSQL 和 S3 的访问代码。Go 测试在 [`apps/backend/tests`](../apps/backend/tests) 中按源码包路径排列。
+Go 代码位于 [`apps/backend`](../apps/backend)。`internal/delivery` 处理 gRPC-Web 和 HTTP 请求。`internal/usecases/catalog` 负责公开目录初始化和维护人员的编辑操作。`internal/repository` 包含 PostgreSQL 和 S3 的访问代码。Go 测试在 [`apps/backend/tests`](../apps/backend/tests) 中按源码包路径排列。
 
 ## 运行测试
 
@@ -82,45 +82,30 @@ unset COMPOSE_PROJECT_NAME WEB_PORT SITE_URL PLAYWRIGHT_MODULE
 
 安装 Playwright 后，`PLAYWRIGHT_MODULE="$browser_tools/node_modules/playwright" make test-e2e` 会运行相同的测试并清理临时项目。如果端口 13003 被占用，请设置 `TEST_WEB_PORT`。
 
-脚本先在目录激活前执行 SQL 迁移，再模拟 S3 端点不可用的情况并重试初始化。后续步骤验证导入和导出、发布失败、gRPC-Web、离线路由、原始 XML、API 限流和媒体访问。手动测试时，用全新的浏览器配置访问构建后的站点。在开发者工具中找到发往 `/api/catalog.v1.CatalogService/` 的 POST 请求，确认响应类型是 `application/grpc-web+proto`。等到 `document.documentElement.dataset.offline` 返回 `"ready"`，切换到 Offline，再访问 `/element/fe` 检查照片。若测试目录包含测量记录，再打开 `/collection`，检查图表并下载原始 XML。[CI 工作流](../.github/workflows/ci.yml)
+脚本先在目录激活前执行 SQL 迁移，再模拟 S3 端点不可用的情况并重试初始化。后续步骤验证收藏记录和愿望清单的新增与编辑、取消保存、S3 故障、gRPC-Web、离线路由、原始 XML 和 API 限流。手动测试时，用全新的浏览器配置访问构建后的站点。在开发者工具中找到发往 `/api/catalog/version` 和 `/api/catalog/snapshot` 的 POST 请求，确认响应类型为 `application/grpc-web+proto`。等到 `document.documentElement.dataset.offline` 返回 `"ready"`，切换到 Offline，再访问 `/element/fe` 检查照片。若测试目录包含测量记录，再打开 `/collection`，检查图表并下载原始 XML。[CI 工作流](../.github/workflows/ci.yml)
 
 ## 在 Git 仓库外保存收藏数据
 
-将样品记录、购入历史、愿望清单、RadiaCode 测量文件和数据库备份保存在仓库外。访问者可以通过公开 API 下载已发布的数据，在离线时使用。发布前请从待发布版本中移除私人备注。
+请将测量文件、凭据和备份保存在 Git 仓库之外。公开 API 会提供已保存的收藏记录和愿望清单，以支持离线访问。
+
+启动本地服务，然后在终端中运行维护命令。
 
 ```sh
-umask 077
-export CATALOG_DRAFT_DIR="$HOME/.local/share/periodic-table/draft"
-mkdir -p "$(dirname "$CATALOG_DRAFT_DIR")"
-go run ./apps/backend/cmd/periodic catalog seed "$CATALOG_DRAFT_DIR"
+docker compose -f deploy/local/docker-compose.yml run --rm --no-deps catalog-init collection Fe
+docker compose -f deploy/local/docker-compose.yml run --rm --no-deps catalog-init wishlist Fe
 ```
 
-用 `catalog seed` 创建草稿，其中包含可编辑的 `catalog.json` 和公开媒体。编辑现有收藏时，用 `periodic catalog export VERSION DIRECTORY` 将该版本导出到新目录，或从可移植备份开始。
+省略元素符号即可在表单中选择元素。添加 `--accessible` 可使用文本提示。收藏表单会读取当前样品。愿望清单表单支持添加候选项或编辑已有候选项。确认后，命令会将数据保存到 PostgreSQL 并启用新目录版本，浏览器可以下载该版本供离线使用。在服务器上，用下文的 `pc` 函数代替本地 Compose 命令。
+
+要附加测量文件，请以只读方式挂载原始 XML，并在频谱字段中输入容器内的文件路径。
 
 ```sh
-go run ./apps/backend/cmd/periodic spectrum /path/to/measurement.xml example-spectrum
-go run ./apps/backend/cmd/periodic collection Fe
+docker compose -f deploy/local/docker-compose.yml run --rm --no-deps \
+  -v "/absolute/path/measurement.xml:/input/measurement.xml:ro" \
+  catalog-init collection U
 ```
 
-CLI 校验测量文件，再将原始 XML 复制到 `media/collection-spectra/`。在 `collection.Fe.spectrum.id` 中填入 `example-spectrum`，并在 `filename` 中填入下载文件名。需要背景测量时，导入它的 XML，并在 `backgroundSpectrumId` 中填写去掉扩展名的文件名。收藏编辑功能通过 `$VISUAL` 或 `$EDITOR` 打开所选元素的 JSON。浏览器和下载链接使用同一份 XML。
-
-### 校验、导入和发布
-
-以下命令使用本地 Compose 环境。在服务器上，请将 `docker compose -f deploy/local/docker-compose.yml` 换成下文的 `pc` 函数。
-
-```sh
-docker compose -f deploy/local/docker-compose.yml run -T --rm --no-deps \
-  --user "$(id -u):$(id -g)" -v "$CATALOG_DRAFT_DIR:/draft:ro" \
-  catalog-init catalog validate /draft
-
-version=$(docker compose -f deploy/local/docker-compose.yml run -T --rm --no-deps \
-  --user "$(id -u):$(id -g)" -v "$CATALOG_DRAFT_DIR:/draft:ro" \
-  catalog-init catalog import /draft)
-
-docker compose -f deploy/local/docker-compose.yml run -T --rm --no-deps catalog-init catalog publish "$version"
-```
-
-将 `catalog.json` 和媒体作为一个草稿导入。重复导入会得到相同的版本 ID。发布时会检查 S3 对象，然后在 PostgreSQL 事务中切换活动版本。备份时保存这个 ID。如需回到此前发布的版本，用同一个 CLI 执行 `catalog rollback VERSION`。
+保存前，CLI 会检查 XML，并校验 MinIO 中对象的校验和。将频谱字段留空即可保留原测量。PostgreSQL 保存对象引用，浏览器使用原始 XML 绘制图表。
 
 ## 部署到一台 Linux 服务器
 
@@ -158,7 +143,7 @@ install -m 0600 deploy/prod/env.example /etc/periodic/compose.env
 ```dotenv
 CATALOG_DATA_DIR=/srv/data/periodic-table
 CATALOG_SECRETS_DIR=/etc/periodic/secrets
-CATALOG_IMAGE_TAG=v1.0.2
+CATALOG_IMAGE_TAG=v1.0.3
 WEB_PORT=3003
 ```
 
@@ -187,6 +172,8 @@ PostgreSQL 和 S3 就绪后，运行 `pc run -T --rm --no-deps catalog-init migr
 
 ### 在 nginx 前启用 HTTPS
 
+请保留源站为 `/`、`/index.html` 和 `/sw.js` 提供的 Cache-Control 响应头。使用 Nginx Proxy Manager 时，请关闭该代理主机的 **Cache Assets**。由 Web 容器设置带版本文件的缓存头。
+
 在主机上安装 Caddy，然后在 Caddyfile 中添加站点块，将 `table.example.com` 换成你的域名。网站、两种 gRPC-Web 请求和媒体通过同一源访问。检查 DNS，验证配置，再重载 Caddy。[Caddy 反向代理示例](https://caddyserver.com/docs/quick-starts/reverse-proxy)
 
 ```caddyfile
@@ -203,15 +190,15 @@ curl --fail --silent --output /dev/null https://table.example.com/
 
 按前文步骤检查 HTTPS 访问和离线功能。如果 nginx 日志中只能看到代理的 IP，所有通过代理的请求会共享该 IP 的 API 限额。可以将配置片段以只读方式挂载到 `/etc/nginx/conf.d/`，设置 `real_ip_header X-Forwarded-For;`，并用 `set_real_ip_from` 指定 nginx 看到的可信代理地址。Web 端口继续仅绑定在环回地址，验证客户端无法用自定义请求头伪造地址。媒体使用独立缓存，无需计入目录 RPC 的限额。[Caddy 代理请求头](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#defaults) · [nginx real IP 模块](https://nginx.org/en/docs/http/ngx_http_realip_module.html)
 
-### 回滚目录发布
+### 测试迁移回滚
 
-运行 `pc run -T --rm --no-deps catalog-init catalog rollback VERSION` 可重新激活已发布的目录版本。请在临时数据库中测试 `migrate down`。每个 SQL 迁移都有对应的 `.down.sql` 文件。
+请在临时数据库中测试 `migrate down`。每个 SQL 迁移都有对应的 `.down.sql` 文件。
 
 ## 迁移 S3 存储桶
 
 公开媒体文件位于[参考数据迁移目录](../apps/backend/migrations/000002/media)。[SQL 数据迁移](../apps/backend/migrations/000002_seed_public_catalog.up.sql)记录文件的哈希值、大小和类型。`migrate up` 使用条件写入创建 `catalog/<sha256>` 键，然后回读文件验证哈希值。中断后重试时，已上传的文件可以复用。回滚 SQL 或切换目录版本后，S3 会保留这些对象供其他版本使用。[S3 条件写入](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) · [S3 上传校验](https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity-upload.html)
 
-为两个 MinIO 实例配置名为 `catalog-old` 和 `catalog-new` 的私有 rclone remote。在目标环境运行 `s3-init` 创建存储桶。在下列命令中使用配置的存储桶名称。首次复制可以在站点运行时执行。最后一次复制和验证前，请暂停目录导入和发布。
+为两个 MinIO 实例配置名为 `catalog-old` 和 `catalog-new` 的私有 rclone remote。在目标环境运行 `s3-init` 创建存储桶。在下列命令中使用配置的存储桶名称。首次复制可以在站点运行时执行。最后一次复制和验证前，请暂停编辑收藏和愿望清单。
 
 ```sh
 rclone copy --metadata --immutable --dry-run catalog-old:catalog/catalog catalog-new:catalog/catalog
@@ -244,11 +231,11 @@ rclone check --download --one-way catalog-old:catalog/catalog catalog-new:catalo
 )
 ```
 
-使用独立的 `CATALOG_DATA_DIR` 和端口启动另一个 Compose 项目。切换流量前，使用维护 CLI 导出活动目录，并在新的浏览器配置中验证 HTTPS。验证结束前，请保留源存储桶及其访问权限。[rclone copy](https://rclone.org/commands/rclone_copy/) · [rclone check](https://rclone.org/commands/rclone_check/)
+使用独立的 `CATALOG_DATA_DIR` 和端口启动另一个 Compose 项目。切换流量前，核对活动目录的版本，并在新的浏览器配置中验证 HTTPS。验证结束前，请保留源存储桶及其访问权限。[rclone copy](https://rclone.org/commands/rclone_copy/) · [rclone check](https://rclone.org/commands/rclone_check/)
 
 ## 备份和恢复
 
-暂停目录导入和发布，保存数据库转储及对应的 S3 对象，并存放在独立的备份位置。PostgreSQL 的 custom 格式支持查看归档内容并通过 `pg_restore` 恢复。可移植导出包含一个目录版本，下载时会验证每个对象的 SHA-256。若要恢复整个数据库，请将所有对象及其元数据复制到备份存储桶。[PostgreSQL pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) · [PostgreSQL pg_restore](https://www.postgresql.org/docs/17/app-pgrestore.html)
+暂停编辑收藏和愿望清单，保存数据库转储及对应的 S3 对象，并存放在独立的备份位置。PostgreSQL 的 custom 格式支持查看归档内容并通过 `pg_restore` 恢复。若要恢复整个数据库，请将所有对象及其元数据复制到备份存储桶。[PostgreSQL pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) · [PostgreSQL pg_restore](https://www.postgresql.org/docs/17/app-pgrestore.html)
 
 ```sh
 umask 077
@@ -257,11 +244,9 @@ active=$(pc exec -T postgres psql -U catalog_owner -d catalog -Atc 'SELECT versi
 printf '%s\n' "$active" > "$backup_dir/active-version"
 pc exec -T postgres pg_dump -U catalog_owner -Fc catalog > "$backup_dir/catalog.pg.dump"
 pc exec -T postgres pg_restore --list < "$backup_dir/catalog.pg.dump"
-pc run -T --rm --no-deps --user "$(id -u):$(id -g)" \
-  -v "$backup_dir:/out" catalog-init catalog export "$active" /out/draft
 ```
 
-参照生产配置创建 `/etc/periodic/restore.env`。使用新的数据目录、独立的备份桶凭据或空的恢复桶，以及未占用的 `WEB_PORT`。启动 PostgreSQL 和 S3。使用 `pg_restore --exit-on-error --no-owner --no-privileges` 将数据载入已完成初始化的空数据库。核对 PostgreSQL 初始化脚本中的读取权限。恢复对应的 S3 对象，按前述步骤校验，再运行待执行的迁移并启动应用。核对活动版本，进行浏览器冒烟测试后再切换线上流量。若手头只有可移植草稿，可将其导入新环境并发布，以恢复该版本。
+参照生产配置创建 `/etc/periodic/restore.env`。使用新的数据目录、独立的备份桶凭据或空的恢复桶，以及未占用的 `WEB_PORT`。启动 PostgreSQL 和 S3。使用 `pg_restore --exit-on-error --no-owner --no-privileges` 将数据载入已完成初始化的空数据库。核对 PostgreSQL 初始化脚本中的读取权限。恢复对应的 S3 对象，按前述步骤校验，再运行待执行的迁移并启动应用。核对活动版本，进行浏览器冒烟测试后再切换线上流量。
 
 ```sh
 restore_pc() {

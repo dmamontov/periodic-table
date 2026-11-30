@@ -3,12 +3,14 @@ import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import Unfonts from 'unplugin-fonts/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { catalogRoutes, catalogServicePath } from './src/catalog/routes';
 import { collectionName, siteTitle } from './src/data/siteConfig';
 import { resolveLocalizedLabel } from './src/utils/localizedLabel';
 
 const { version: appVersion } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
   version: string;
 };
+const catalogTarget = process.env.CATALOG_API_URL ?? 'http://localhost:8080';
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -16,12 +18,17 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(appVersion),
   },
   server: {
-    proxy: Object.fromEntries(
-      ['/api/catalog.v1.CatalogService', '/media/', '/collection-spectra/'].map((path) => [
-        path,
-        process.env.CATALOG_API_URL ?? 'http://localhost:8080',
-      ]),
-    ),
+    proxy: {
+      [catalogServicePath]: catalogTarget,
+      '/media/': catalogTarget,
+      '/collection-spectra/': catalogTarget,
+      ...Object.fromEntries(
+        Object.values(catalogRoutes).map(({ alias, procedure }) => [
+          `^${alias}(?:\\?|$)`,
+          { target: catalogTarget, rewrite: (path: string) => path.replace(alias, procedure) },
+        ]),
+      ),
+    },
   },
   plugins: [
     vue(),

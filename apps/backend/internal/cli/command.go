@@ -2,8 +2,6 @@ package cli
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
@@ -26,71 +24,7 @@ func New(logger *slog.Logger) *cobra.Command {
 			})
 		},
 	}, newMigrateCommand())
-	catalog := &cobra.Command{Use: "catalog", Short: "Validate, import, and publish catalog versions"}
-	catalog.AddCommand(&cobra.Command{
-		Use: "validate DIRECTORY", Short: "Check catalog.json and available media", Args: cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			data, err := dataset.Load(args[0])
-			if err != nil {
-				return err
-			}
-
-			fmt.Fprintln(cmd.OutOrStdout(), data.Snapshot.Version)
-
-			return nil
-		},
-	})
-	catalog.AddCommand(&cobra.Command{
-		Use: "import DIRECTORY", Short: "Upload media and create an unpublished version", Args: cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			data, err := dataset.Load(args[0])
-			if err != nil {
-				return err
-			}
-
-			return withStore(cmd.Context(), func(stores deps.Stores) error {
-				if err := stores.CatalogUseCase.Import(cmd.Context(), data); err != nil {
-					return err
-				}
-
-				fmt.Fprintln(cmd.OutOrStdout(), data.Snapshot.Version)
-
-				return nil
-			})
-		},
-	})
-
-	for _, action := range []string{"publish", "rollback"} {
-		catalog.AddCommand(&cobra.Command{
-			Use: action + " VERSION", Short: "Activate a verified catalog version", Args: cobra.ExactArgs(1),
-			RunE: func(cmd *cobra.Command, args []string) error {
-				if !dataset.ValidHash(args[0]) {
-					return errors.New("invalid catalog version")
-				}
-
-				return withStore(cmd.Context(), func(stores deps.Stores) error {
-					return stores.CatalogUseCase.Publish(cmd.Context(), args[0], action == "rollback")
-				})
-			},
-		})
-	}
-
-	catalog.AddCommand(&cobra.Command{
-		Use: "export VERSION DIRECTORY", Short: "Export a version for editing and reimporting", Args: cobra.ExactArgs(2),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return withStore(cmd.Context(), func(stores deps.Stores) error {
-				return stores.CatalogUseCase.Export(cmd.Context(), args[0], args[1])
-			})
-		},
-	}, &cobra.Command{
-		Use: "bootstrap DIRECTORY", Short: "Apply migrations using a public media directory", Args: cobra.ExactArgs(1),
-		Deprecated: "use migrate up",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return migrateUp(cmd.Context(), args[0])
-		},
-	})
-	root.AddCommand(catalog)
-	addProjectCommands(root, catalog)
+	root.AddCommand(newSitemapCommand(), newCollectionCommand(), newWishlistCommand())
 
 	return root
 }
@@ -107,7 +41,7 @@ func migrateUp(ctx context.Context, mediaDir string) error {
 
 func newMigrateCommand() *cobra.Command {
 	up := func(cmd *cobra.Command, _ []string) error {
-		return migrateUp(cmd.Context(), referenceDirectory(""))
+		return migrateUp(cmd.Context(), referenceDirectory())
 	}
 	cmd := &cobra.Command{Use: "migrate", Short: "Apply migrations and install public media", Args: cobra.NoArgs, RunE: up}
 	cmd.AddCommand(&cobra.Command{Use: "up", Short: "Apply pending SQL migrations and verify public media", Args: cobra.NoArgs, RunE: up})

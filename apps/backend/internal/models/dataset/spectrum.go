@@ -73,7 +73,7 @@ func ReadSpectrum(path string) ([]byte, error) {
 	}
 	defer root.Close()
 
-	data, err := readFile(root, filepath.Base(path), MaxObjectSize)
+	data, err := readObjectFile(root, filepath.Base(path))
 	if err != nil {
 		return nil, err
 	}

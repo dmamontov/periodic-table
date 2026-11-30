@@ -13,7 +13,8 @@ initial=''
 restore='false'
 cleanup() {
   if [ "$restore" = true ]; then
-    compose run -T --rm --no-deps catalog-init catalog rollback "$initial" >&2
+    compose exec -T postgres psql -U catalog_owner -d catalog -v ON_ERROR_STOP=1 \
+      -c "UPDATE active_catalog SET version_id = '$initial'" >&2
   fi
   rm -rf "$test_root"
 }
@@ -81,37 +82,59 @@ test "$reference_rows" = '118|354|1|7.874'
 compose run -T --rm --no-deps catalog-init migrate
 test "$(current)" = "$initial"
 
-draft="$test_root/draft"
-compose run -T --rm --no-deps --user "$(id -u):$(id -g)" \
-  -v "$test_root:/out" catalog-init catalog export "$initial" /out/draft
-reference_version=$(compose run -T --rm --no-deps --user "$(id -u):$(id -g)" \
-  -v "$test_root:/out:ro" catalog-init catalog validate /out/draft)
-test "$reference_version" = "$initial"
-node scripts/catalog-browser-fixture.mjs "$draft"
+restore=true
+node scripts/catalog-browser-fixture.mjs "$test_root/spectrum.xml"
 
-owner_import() {
-  compose run -T --rm --no-deps --user "$(id -u):$(id -g)" \
-    -v "$draft:/draft:ro" catalog-init catalog "$@" /draft
+sample_answers() {
+  printf '%s\n' metal glassVial 'Browser smoke sample' '' '~123' '' 2000-01-02 238 primary /fixture/spectrum.xml y
 }
 
-expected=$(owner_import validate)
-version=$(owner_import import)
-test "$expected" = "$version"
-test "$(owner_import import)" = "$version"
-test "$(current)" = "$initial"
+edit_collection() {
+  compose run -T --rm --no-deps -v "$test_root:/fixture:ro" "$@" catalog-init collection U --accessible
+}
 
-if compose run -T --rm --no-deps -e S3_BUCKET=missing-test-bucket catalog-init catalog publish "$version" > "$test_root/publish-error.log" 2>&1; then
-  echo 'A draft with missing objects was published' >&2
+if sample_answers | edit_collection -e S3_ENDPOINT=http://127.0.0.1:1 -e AWS_MAX_ATTEMPTS=1 \
+    > "$test_root/collection-error.log" 2>&1; then
+  echo 'Collection saved without uploading its spectrum' >&2
   exit 1
 fi
-grep -q 'verify' "$test_root/publish-error.log"
+if ! grep -q 'upload spectrum' "$test_root/collection-error.log"; then
+  cat "$test_root/collection-error.log" >&2
+  exit 1
+fi
 test "$(current)" = "$initial"
 
-restore=true
-compose run -T --rm --no-deps catalog-init catalog publish "$version"
-test "$(current)" = "$version"
+sample_answers | edit_collection
+collection_version=$(current)
+test "$collection_version" != "$initial"
+
+# Keep the other sample fields and its XML when the description is edited.
+printf '%s\n' '' '' 'Edited sample' '' '' '' '' '' '' '' y | edit_collection
+edited_version=$(current)
+test "$edited_version" != "$collection_version"
+
+wishlist_answers() {
+  printf '%s\n' '' metal ampoule 'Browser wishlist candidate' 'https://example.test/sample' 2 "$1"
+}
+
+wishlist_answers n | compose run -T --rm --no-deps catalog-init wishlist Fe --accessible
+test "$(current)" = "$edited_version"
+
+wishlist_answers y | compose run -T --rm --no-deps catalog-init wishlist Fe --accessible
+wishlist_version=$(current)
+test "$wishlist_version" != "$edited_version"
+
+printf '%s\n' 2 '' '' '' '' '' 3 y | compose run -T --rm --no-deps catalog-init wishlist Fe --accessible
+version=$(current)
+test "$version" != "$wishlist_version"
 compose run -T --rm --no-deps catalog-init migrate up
 test "$(current)" = "$version"
+
+spectrum_id=$(compose exec -T postgres psql -U catalog_owner -d catalog -Atqc '
+  SELECT spectrum_id FROM collection_samples JOIN active_catalog USING (version_id)
+  WHERE symbol = $$U$$ AND role = $$current$$
+')
+test -n "$spectrum_id"
 records=$(compose exec -T postgres psql -U catalog_owner -d catalog -Atqc '
   SELECT (SELECT count(*) FROM elements WHERE version_id = a.version_id),
          (SELECT count(*) FROM element_translations WHERE version_id = a.version_id),
@@ -120,7 +143,11 @@ records=$(compose exec -T postgres psql -U catalog_owner -d catalog -Atqc '
          (SELECT count(*) FROM catalog_media WHERE version_id = a.version_id AND kind = 4)
   FROM active_catalog a
 ')
-test "$records" = '118|354|3|1|2'
+test "$records" = '118|354|1|1|1'
+test "$(compose exec -T postgres psql -U catalog_owner -d catalog -Atqc '
+  SELECT (candidate_data).status FROM wishlist_entries JOIN active_catalog USING (version_id)
+  WHERE symbol = $$Fe$$
+')" = shipping
 if [ "${1:-}" = --fresh ]; then
   rejects_update() {
     if compose exec -T postgres psql -U catalog_owner -d catalog -c "$1" > "$test_root/constraint.log" 2>&1; then
@@ -135,48 +162,65 @@ if [ "${1:-}" = --fresh ]; then
   rejects_update "UPDATE wishlist_entries SET symbol = 'He'" wishlist_entries_wishlist_fkey
 fi
 
-compose run -T --rm --no-deps --user "$(id -u):$(id -g)"   -v "$test_root:/out" catalog-init catalog export "$version" /out/export
-export_version=$(compose run -T --rm --no-deps --user "$(id -u):$(id -g)"   -v "$test_root:/out:ro" catalog-init catalog validate /out/export)
-test "$export_version" = "$version"
+SPECTRUM_ID="$spectrum_id" node scripts/catalog-browser-smoke.mjs
 
-node scripts/catalog-browser-smoke.mjs
-
-TEST_CATALOG_VERSION="$version" node --input-type=module <<'NODE'
+TEST_CATALOG_VERSION="$version" TEST_SPECTRUM_ID="$spectrum_id" node --input-type=module <<'NODE'
 import assert from 'node:assert/strict';
 const origin = process.env.SITE_URL ?? 'http://localhost:3003';
-const rpc = origin + '/api/catalog.v1.CatalogService/GetCatalogSnapshot';
 const version = Buffer.from(process.env.TEST_CATALOG_VERSION);
 const body = Buffer.concat([Buffer.from([0, 0, 0, 0, version.length + 2, 10, version.length]), version]);
 const headers = { 'Content-Type': 'application/grpc-web+proto', 'X-Grpc-Web': '1' };
-const legacy = await fetch(origin + '/catalog.v1.CatalogService/GetCatalogVersion', {
-  method: 'POST', headers, body: Buffer.alloc(5),
-});
-assert.equal(legacy.status, 200);
-await legacy.arrayBuffer();
+const versionPaths = [
+  '/api/catalog/version',
+  '/api/catalog.v1.CatalogService/GetCatalogVersion',
+  '/catalog.v1.CatalogService/GetCatalogVersion',
+];
+const snapshotPaths = [
+  '/api/catalog/snapshot',
+  '/api/catalog.v1.CatalogService/GetCatalogSnapshot',
+  '/catalog.v1.CatalogService/GetCatalogSnapshot',
+];
+async function call(path, body) {
+  const response = await fetch(origin + path, { method: 'POST', headers, body });
+  assert.equal(response.status, 200, path);
+  return Buffer.from(await response.arrayBuffer());
+}
+for (const [paths, request] of [[versionPaths, Buffer.alloc(5)], [snapshotPaths, body]]) {
+  const expected = await call(paths[0], request);
+  for (const path of paths.slice(1)) assert.deepEqual(await call(path, request), expected);
+}
 for (const path of ['/theme-init.js', '/pwa-standalone-init.js', '/favicon.svg']) {
   const resource = await fetch(origin + path);
   assert.equal(resource.status, 200, path);
   await resource.arrayBuffer();
 }
-const invalid = await fetch(rpc, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } });
-assert.equal(invalid.status, 415);
-const responses = await Promise.all(Array.from({ length: 10 }, () => fetch(rpc, { method: 'POST', headers, body })));
+for (const path of [versionPaths[0], snapshotPaths[0]]) {
+  const invalid = await fetch(origin + path, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } });
+  assert.equal(invalid.status, 415, path);
+  await invalid.arrayBuffer();
+  const denied = await fetch(origin + path, { headers });
+  assert.equal(denied.status, 403, path);
+  await denied.arrayBuffer();
+}
+const responses = await Promise.all(Array.from({ length: 10 }, (_, index) =>
+  fetch(origin + snapshotPaths[index % snapshotPaths.length], { method: 'POST', headers, body })));
 assert.ok(responses.some((response) => response.ok));
 assert.ok(responses.some((response) => response.status === 429 && response.headers.has('Retry-After')));
 await Promise.all(responses.map((response) => response.arrayBuffer()));
 const unavailableMedia = await fetch(origin + '/media/' + 'f'.repeat(64));
 assert.equal(unavailableMedia.status, 404);
-const legacyXML = origin + '/collection-spectra/browser-test-spectrum.xml';
+const legacyXML = origin + '/collection-spectra/' + process.env.TEST_SPECTRUM_ID + '.xml';
 const redirects = await Promise.all(Array.from({ length: 48 }, () => fetch(legacyXML, { redirect: 'manual' })));
 assert.ok(redirects.every((response) => response.status === 307), 'legacy XML routes allow a burst of requests');
 await Promise.all(redirects.map((response) => response.arrayBuffer()));
 const canonical = new URL(redirects[0].headers.get('Location'), origin);
 const media = await Promise.all(Array.from({ length: 144 }, () => fetch(canonical, { method: 'HEAD' })));
 assert.ok(media.every((response) => response.status === 200), 'published media allows a burst of requests');
-console.log('Verified RPC throttling and concurrent delivery of media and legacy XML links');
+console.log('Verified equivalent RPC routes, shared throttling and concurrent delivery of media and XML');
 NODE
 
-compose run -T --rm --no-deps catalog-init catalog rollback "$initial"
+compose exec -T postgres psql -U catalog_owner -d catalog -v ON_ERROR_STOP=1 \
+  -c "UPDATE active_catalog SET version_id = '$initial'"
 test "$(current)" = "$initial"
 restore=false
-echo 'Verified validation, repeat import, publication failure, offline download, export and rollback'
+echo 'Verified direct collection and wishlist edits, failed spectrum upload, cancellation and offline download'

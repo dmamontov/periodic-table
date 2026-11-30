@@ -47,7 +47,7 @@ CATALOG_API_URL=http://localhost:3003 pnpm dev
 
 Откройте [localhost:5173](http://localhost:5173) для разработки с горячей перезагрузкой. Service worker и офлайн-кеш проверяйте на сборке nginx на порту 3003. Веб-контейнер запускает nginx. Node и Go используются на этапе сборки образа.
 
-Код Go находится в [`apps/backend`](../apps/backend). В `internal/delivery` лежат обработчики gRPC-Web и HTTP. В `internal/usecases/catalog` собраны сценарии импорта, публикации и экспорта. Репозитории PostgreSQL и S3 находятся в `internal/repository`, структура пакетов повторяется в тестах под [`apps/backend/tests`](../apps/backend/tests).
+Код Go находится в [`apps/backend`](../apps/backend). В `internal/delivery` лежат обработчики gRPC-Web и HTTP. В `internal/usecases/catalog` находятся инициализация публичного каталога и сохранение правок владельца. Репозитории PostgreSQL и S3 находятся в `internal/repository`, структура пакетов повторяется в тестах под [`apps/backend/tests`](../apps/backend/tests).
 
 ## Тесты
 
@@ -84,45 +84,30 @@ unset COMPOSE_PROJECT_NAME WEB_PORT SITE_URL PLAYWRIGHT_MODULE
 
 После установки Playwright команда `PLAYWRIGHT_MODULE="$browser_tools/node_modules/playwright" make test-e2e` запускает тот же тест и удаляет его временный проект. Если порт 13003 занят, задайте `TEST_WEB_PORT`.
 
-Скрипт запускает миграции при неактивном каталоге, проверяет отказ при недоступном S3 и успешный повтор инициализации. Дальше он проверяет импорт и экспорт, отказ публикации при сбое, gRPC-Web, офлайн-маршруты, исходный XML, лимиты API и выдачу медиа. Для ручной проверки откройте собранный сайт в новом профиле браузера. В DevTools найдите POST к `/api/catalog.v1.CatalogService/` с ответом типа `application/grpc-web+proto`. Дождитесь, пока `document.documentElement.dataset.offline` вернёт `"ready"`. Включите Offline в DevTools, откройте `/element/fe` и проверьте фото. На тестовом каталоге с замером откройте `/collection`, проверьте график и скачайте исходный XML. [Workflow CI](../.github/workflows/ci.yml)
+Скрипт запускает миграции при неактивном каталоге, проверяет отказ при недоступном S3 и успешный повтор инициализации. Дальше он сохраняет и редактирует образец коллекции и запись вишлиста, проверяет отмену и сбой S3, затем тестирует gRPC-Web, офлайн-маршруты, исходный XML и лимиты API. Для ручной проверки откройте собранный сайт в новом профиле браузера. В DevTools найдите POST-запросы к `/api/catalog/version` и `/api/catalog/snapshot`. Проверьте, что у ответов тип `application/grpc-web+proto`. Дождитесь, пока `document.documentElement.dataset.offline` вернёт `"ready"`. Включите Offline в DevTools, откройте `/element/fe` и проверьте фото. На тестовом каталоге с замером откройте `/collection`, проверьте график и скачайте исходный XML. [Workflow CI](../.github/workflows/ci.yml)
 
 ## Данные коллекции вне Git
 
-Храните записи образцов, историю приобретений, список желаний, замеры RadiaCode и дампы базы за пределами репозитория. Посетители могут скачать опубликованные записи через анонимный API для офлайн-работы. Личные заметки оставляйте за пределами публикуемой версии.
+Храните замеры, учётные данные и резервные копии вне репозитория. Публичный API включает сохранённые образцы и записи вишлиста, чтобы сайт работал офлайн.
+
+Запустите локальный стек и откройте CLI владельца в терминале.
 
 ```sh
-umask 077
-export CATALOG_DRAFT_DIR="$HOME/.local/share/periodic-table/draft"
-mkdir -p "$(dirname "$CATALOG_DRAFT_DIR")"
-go run ./apps/backend/cmd/periodic catalog seed "$CATALOG_DRAFT_DIR"
+docker compose -f deploy/local/docker-compose.yml run --rm --no-deps catalog-init collection Fe
+docker compose -f deploy/local/docker-compose.yml run --rm --no-deps catalog-init wishlist Fe
 ```
 
-Команда `catalog seed` создаёт новый черновик с редактируемым `catalog.json` и публичными медиа. Для работы с существующей коллекцией экспортируйте её версию в новый каталог через `periodic catalog export VERSION DIRECTORY` или возьмите переносимую резервную копию.
+Опустите символ, чтобы выбрать элемент в форме. Для текстовых подсказок добавьте `--accessible`. Форма коллекции загружает текущий образец. В форме вишлиста можно добавить вариант или выбрать существующий. После подтверждения команда сохранит изменения в PostgreSQL и активирует версию каталога, которую браузер сможет скачать для офлайна. На сервере вместо локальной команды Compose используйте функцию `pc` ниже.
+
+Чтобы прикрепить замер, смонтируйте исходный XML только для чтения и укажите его путь внутри контейнера в поле спектра.
 
 ```sh
-go run ./apps/backend/cmd/periodic spectrum /path/to/measurement.xml example-spectrum
-go run ./apps/backend/cmd/periodic collection Fe
+docker compose -f deploy/local/docker-compose.yml run --rm --no-deps \
+  -v "/absolute/path/measurement.xml:/input/measurement.xml:ro" \
+  catalog-init collection U
 ```
 
-CLI проверяет замер и копирует исходный XML в `media/collection-spectra/`. Укажите `example-spectrum` в `collection.Fe.spectrum.id`, а в `filename` запишите имя для скачивания. Для фонового замера добавьте его XML и укажите имя файла без расширения в `backgroundSpectrumId`. Редактор открывает JSON выбранного элемента через `$VISUAL` или `$EDITOR`. Браузер строит график по тому же XML, который отдаёт ссылка скачивания.
-
-### Проверка, импорт и публикация
-
-Команды ниже обращаются к локальному стенду. На сервере замените `docker compose -f deploy/local/docker-compose.yml` на функцию `pc` из раздела о развёртывании.
-
-```sh
-docker compose -f deploy/local/docker-compose.yml run -T --rm --no-deps \
-  --user "$(id -u):$(id -g)" -v "$CATALOG_DRAFT_DIR:/draft:ro" \
-  catalog-init catalog validate /draft
-
-version=$(docker compose -f deploy/local/docker-compose.yml run -T --rm --no-deps \
-  --user "$(id -u):$(id -g)" -v "$CATALOG_DRAFT_DIR:/draft:ro" \
-  catalog-init catalog import /draft)
-
-docker compose -f deploy/local/docker-compose.yml run -T --rm --no-deps catalog-init catalog publish "$version"
-```
-
-Импортируйте `catalog.json` и медиа как один черновик. Повторный импорт возвращает тот же ID. Публикация проверяет объекты в S3 и меняет активную версию в транзакции PostgreSQL. Сохраните ID версии вместе с резервной копией. Для возврата к ранее опубликованной версии запустите `catalog rollback VERSION` через тот же CLI.
+Перед сохранением CLI проверяет XML и его контрольную сумму в MinIO. Оставьте поле спектра пустым, чтобы сохранить текущий замер. В PostgreSQL хранится ссылка на объект, а браузер строит график по исходному XML.
 
 ## Развёртывание на Linux-сервере
 
@@ -160,7 +145,7 @@ install -m 0600 deploy/prod/env.example /etc/periodic/compose.env
 ```dotenv
 CATALOG_DATA_DIR=/srv/data/periodic-table
 CATALOG_SECRETS_DIR=/etc/periodic/secrets
-CATALOG_IMAGE_TAG=v1.0.2
+CATALOG_IMAGE_TAG=v1.0.3
 WEB_PORT=3003
 ```
 
@@ -189,6 +174,8 @@ curl --fail --silent --output /dev/null http://127.0.0.1:3003/
 
 ### Подключите HTTPS перед nginx
 
+Прокси должен соблюдать заголовки Cache-Control для `/`, `/index.html` и `/sw.js`. В Nginx Proxy Manager выключите **Cache Assets** для этого хоста. Политику кэширования файлов с версией в имени задаёт веб-контейнер.
+
 Установите Caddy на сервере и добавьте блок в Caddyfile и замените `table.example.com` своим доменом. Запросы сайта, обоих методов gRPC-Web и медиа пойдут через один origin. Проверьте DNS и конфигурацию, затем перезагрузите Caddy. [Пример обратного прокси Caddy](https://caddyserver.com/docs/quick-starts/reverse-proxy)
 
 ```caddyfile
@@ -205,15 +192,15 @@ curl --fail --silent --output /dev/null https://table.example.com/
 
 Проверьте работу сайта по HTTPS и офлайн. Если в журнале nginx виден только адрес прокси, лимиты API на IP будут общими для его клиентов. Подключите в `/etc/nginx/conf.d/` конфигурацию для чтения с `real_ip_header X-Forwarded-For;` и укажите в `set_real_ip_from` точный адрес доверенного прокси, который видит nginx. Оставьте порт сайта доступным только через loopback. Убедитесь, что посетитель не может подменить IP своим заголовком. Для медиа nginx использует отдельный кеш, и на них не действуют лимиты RPC. [Заголовки Caddy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#defaults) · [Модуль real IP в nginx](https://nginx.org/en/docs/http/ngx_http_realip_module.html)
 
-### Откат публикации каталога
+### Проверка отката миграции
 
-Чтобы снова активировать опубликованную версию каталога, выполните `pc run -T --rm --no-deps catalog-init catalog rollback VERSION`. Проверяйте `migrate down` на временной базе. У каждой SQL-миграции есть парный файл `.down.sql`.
+Проверяйте `migrate down` на временной базе. У каждой SQL-миграции есть парный файл `.down.sql`.
 
 ## Перенос бакета S3
 
 Публичные файлы лежат в [каталоге миграции справочника](../apps/backend/migrations/000002/media). [SQL-миграция данных](../apps/backend/migrations/000002_seed_public_catalog.up.sql) записывает их хеши, размеры и типы. Команда `migrate up` создаёт ключи `catalog/<sha256>` условной записью, затем считывает объекты и сверяет хеши. После прерывания повторный запуск использует уже загруженные файлы. Откат схемы или версии каталога оставляет объекты в S3, поскольку на них могут ссылаться другие версии. [Условная запись S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) · [Контрольные суммы S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity-upload.html)
 
-Настройте два приватных подключения rclone к экземплярам MinIO с именами `catalog-old` и `catalog-new`. На целевом стеке запустите `s3-init` для создания бакета. Подставьте его имя в команды ниже. Первую копию можно сделать при работающем сайте. Перед последним проходом и проверкой приостановите импорт и публикацию каталога.
+Настройте два приватных подключения rclone к экземплярам MinIO с именами `catalog-old` и `catalog-new`. На целевом стеке запустите `s3-init` для создания бакета. Подставьте его имя в команды ниже. Первую копию можно сделать при работающем сайте. Перед последним проходом и проверкой приостановите редактирование коллекции и вишлиста.
 
 ```sh
 rclone copy --metadata --immutable --dry-run catalog-old:catalog/catalog catalog-new:catalog/catalog
@@ -246,11 +233,11 @@ rclone check --download --one-way catalog-old:catalog/catalog catalog-new:catalo
 )
 ```
 
-Запустите отдельный Compose-проект со своим `CATALOG_DATA_DIR` и портом. Перед переключением трафика экспортируйте активный каталог через CLI и проверьте HTTPS в новом профиле браузера. Сохраните исходный бакет и доступ к нему до конца проверки. [Копирование rclone](https://rclone.org/commands/rclone_copy/) · [Проверка rclone](https://rclone.org/commands/rclone_check/)
+Запустите отдельный Compose-проект со своим `CATALOG_DATA_DIR` и портом. Перед переключением трафика проверьте активную версию каталога и HTTPS в новом профиле браузера. Сохраните исходный бакет и доступ к нему до конца проверки. [Копирование rclone](https://rclone.org/commands/rclone_copy/) · [Проверка rclone](https://rclone.org/commands/rclone_check/)
 
 ## Резервное копирование и восстановление
 
-Приостановите импорт и публикацию, пока сохраняете дамп и соответствующие объекты. Храните их на отдельном носителе. Формат custom PostgreSQL позволяет просматривать состав архива и восстанавливать его через `pg_restore`. Переносимый экспорт содержит одну версию каталога и проверяет SHA-256 при скачивании объектов. Для восстановления всей базы скопируйте все ключи S3 с метаданными в резервный бакет. [PostgreSQL pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) · [PostgreSQL pg_restore](https://www.postgresql.org/docs/17/app-pgrestore.html)
+Приостановите редактирование коллекции и вишлиста, пока сохраняете дамп и соответствующие объекты. Храните их на отдельном носителе. Формат custom PostgreSQL позволяет просматривать состав архива и восстанавливать его через `pg_restore`. Для восстановления всей базы скопируйте все ключи S3 с метаданными в резервный бакет. [PostgreSQL pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) · [PostgreSQL pg_restore](https://www.postgresql.org/docs/17/app-pgrestore.html)
 
 ```sh
 umask 077
@@ -259,11 +246,9 @@ active=$(pc exec -T postgres psql -U catalog_owner -d catalog -Atc 'SELECT versi
 printf '%s\n' "$active" > "$backup_dir/active-version"
 pc exec -T postgres pg_dump -U catalog_owner -Fc catalog > "$backup_dir/catalog.pg.dump"
 pc exec -T postgres pg_restore --list < "$backup_dir/catalog.pg.dump"
-pc run -T --rm --no-deps --user "$(id -u):$(id -g)" \
-  -v "$backup_dir:/out" catalog-init catalog export "$active" /out/draft
 ```
 
-Создайте `/etc/periodic/restore.env` по примеру продакшена. Укажите новый каталог данных, отдельные учётные данные для резервного S3 или пустой бакет восстановления и свободный `WEB_PORT`. Запустите PostgreSQL и S3. Восстановите дамп в пустую инициализированную базу через `pg_restore --exit-on-error --no-owner --no-privileges`. Проверьте права роли чтения из скрипта инициализации PostgreSQL. Восстановите соответствующие объекты S3, сверьте их по инструкции выше, примените ожидающие миграции и запустите приложение. Проверьте активную версию и пройдите браузерный тест перед переключением трафика. Если сохранился только переносимый черновик, импортируйте и опубликуйте его на новом стенде для восстановления этой версии.
+Создайте `/etc/periodic/restore.env` по примеру продакшена. Укажите новый каталог данных, отдельные учётные данные для резервного S3 или пустой бакет восстановления и свободный `WEB_PORT`. Запустите PostgreSQL и S3. Восстановите дамп в пустую инициализированную базу через `pg_restore --exit-on-error --no-owner --no-privileges`. Проверьте права роли чтения из скрипта инициализации PostgreSQL. Восстановите соответствующие объекты S3, сверьте их по инструкции выше, примените ожидающие миграции и запустите приложение. Проверьте активную версию и пройдите браузерный тест перед переключением трафика.
 
 ```sh
 restore_pc() {

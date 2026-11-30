@@ -42,13 +42,13 @@ Install Node.js, pnpm and Go to run the build and local checks. See the [prerequ
 
 ## Documentation
 
-- [Maintainer guide](docs/catalog-deployment.md) ([Русский](docs/catalog-deployment.ru.md), [简体中文](docs/catalog-deployment.zh.md)). Run and test the site, publish a private draft, deploy to your server, move S3 objects, or restore backups.
+- [Maintainer guide](docs/catalog-deployment.md) ([Русский](docs/catalog-deployment.ru.md), [简体中文](docs/catalog-deployment.zh.md)). Run and test the site, edit collection and wishlist entries, deploy to your server, move S3 objects, or restore backups.
 - [Local Compose](deploy/local/docker-compose.yml) and [production Compose](deploy/prod/docker-compose.yml). The server configuration uses file-mounted secrets and paths on your data disk.
 - [Vue and nginx](apps/web), [Go backend, CLI and migrations](apps/backend), and [gRPC-Web contract](proto).
 
 ## Contributing
 
-Open an [issue](https://github.com/dmamontov/periodic-table/issues) for a bug or a reference data correction. Include the element, a source when applicable, and steps to reproduce. Run `make check` before opening a pull request. Keep collection drafts, measurements, credentials and dumps outside Git.
+Open an [issue](https://github.com/dmamontov/periodic-table/issues) for a bug or a reference data correction. Include the element, a source when applicable, and steps to reproduce. Run `make check` before opening a pull request. Keep measurements, credentials and database backups outside Git.
 
 ## Data and license
 

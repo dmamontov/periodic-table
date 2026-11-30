@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	catalogv1 "github.com/dmamontov/periodic-table/apps/backend/gen/catalog/v1"
 	"github.com/dmamontov/periodic-table/apps/backend/internal/transformers/catalogdata"
@@ -50,33 +51,16 @@ func ReferenceSymbols() ([]string, error) {
 	return symbols, nil
 }
 
-// ExportReference copies the public reference catalog and media into a new draft.
-func ExportReference(path, destination string) (err error) {
-	data, err := ReferenceSource()
-	if err != nil {
-		return err
-	}
+type referenceMediaType struct {
+	folder string
+	ext    string
+	mime   string
+}
 
-	if err := os.Mkdir(destination, 0700); err != nil {
-		return fmt.Errorf("seed export requires a new directory: %w", err)
-	}
-	defer func() {
-		if err != nil {
-			err = errors.Join(err, os.RemoveAll(destination))
-		}
-	}()
-
-	if err := os.WriteFile(filepath.Join(destination, "catalog.json"), data, 0600); err != nil {
-		return err
-	}
-
-	for _, folder := range []string{"element-images", "element-spectra", "grid-structures"} {
-		if err := os.CopyFS(filepath.Join(destination, "media", folder), os.DirFS(filepath.Join(path, "media", folder))); err != nil {
-			return fmt.Errorf("copy reference media %s: %w", folder, err)
-		}
-	}
-
-	return os.Mkdir(filepath.Join(destination, "media", "collection-spectra"), 0700)
+var referenceMediaTypes = map[catalogv1.MediaKind]referenceMediaType{
+	catalogv1.MediaKind_MEDIA_KIND_ELEMENT_IMAGE:    {"element-images", ".jpg", "image/jpeg"},
+	catalogv1.MediaKind_MEDIA_KIND_OPTICAL_SPECTRUM: {"element-spectra", ".webp", "image/webp"},
+	catalogv1.MediaKind_MEDIA_KIND_CRYSTAL_GRID:     {"grid-structures", ".gif", "image/gif"},
 }
 
 // ReadReferenceObjects verifies the public files against the migrated snapshot before uploading.
@@ -89,19 +73,18 @@ func ReadReferenceObjects(path string, media []*catalogv1.Media) (map[string][]b
 
 	objects := make(map[string][]byte, len(media))
 	for _, medium := range media {
-		info, known := mediaTypes[medium.Kind]
-		if !known || medium.Kind == catalogv1.MediaKind_MEDIA_KIND_GAMMA_SPECTRUM ||
-			medium.ContentType != info.mime || !ValidHash(medium.Sha256) {
+		info, known := referenceMediaTypes[medium.Kind]
+		if !known || medium.ContentType != info.mime || !ValidHash(medium.Sha256) {
 			return nil, errors.New("invalid public reference media manifest")
 		}
 
-		if err := validateMediaID(medium.Kind, medium.LogicalId); err != nil {
+		if err := validateReferenceMediaID(medium.Kind, medium.LogicalId); err != nil {
 			return nil, err
 		}
 
-		path := ObjectPath(medium.Kind, medium.LogicalId)
+		path := filepath.Join("media", info.folder, medium.LogicalId+info.ext)
 
-		data, err := readFile(root, path, MaxObjectSize)
+		data, err := readObjectFile(root, path)
 		if err != nil {
 			return nil, err
 		}
@@ -115,4 +98,14 @@ func ReadReferenceObjects(path string, media []*catalogv1.Media) (map[string][]b
 	}
 
 	return objects, nil
+}
+
+func validateReferenceMediaID(kind catalogv1.MediaKind, id string) error {
+	number, err := strconv.Atoi(id)
+	if err != nil || strconv.Itoa(number) != id || number < 1 || number > 118 ||
+		(kind == catalogv1.MediaKind_MEDIA_KIND_CRYSTAL_GRID && number > 12) {
+		return errors.New("invalid numeric media id")
+	}
+
+	return nil
 }

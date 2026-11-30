@@ -1,6 +1,7 @@
 package dataset_test
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -36,9 +37,13 @@ func TestValidateSpectrum(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
-			file(t, dir, "example.xml", tc.input)
 
-			if _, err := dataset.ReadSpectrum(filepath.Join(dir, "example.xml")); (err == nil) != tc.valid {
+			path := filepath.Join(dir, "example.xml")
+			if err := os.WriteFile(path, []byte(tc.input), 0600); err != nil {
+				t.Fatal(err)
+			}
+
+			if _, err := dataset.ReadSpectrum(path); (err == nil) != tc.valid {
 				t.Fatalf("expected valid=%t, got %v", tc.valid, err)
 			}
 		})
