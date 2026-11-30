@@ -2,7 +2,7 @@
 
 [English](catalog-deployment.md) · Русский · [简体中文](catalog-deployment.zh.md)
 
-Запустите каталог на ноутбуке или на одном Linux-сервере. nginx отдаёт сборку Vue и передаёт запросы gRPC-Web и медиа в Go. PostgreSQL хранит версии каталога, а SeaweedFS предоставляет S3 для фотографий, спектров и изображений кристаллических решёток.
+Запустите каталог на ноутбуке или на одном Linux-сервере. nginx отдаёт сборку Vue и передаёт запросы gRPC-Web и медиа в Go. PostgreSQL хранит версии каталога, а MinIO предоставляет S3 для фотографий, спектров и изображений кристаллических решёток.
 
 ## Содержание
 
@@ -15,7 +15,7 @@
 
 ## Локальный запуск
 
-Установите Docker с плагином Compose v2. Клонируйте репозиторий и запустите локальный стенд. [Установка Docker Compose](https://docs.docker.com/compose/install/)
+Установите Docker с плагином Compose 2.23.1+. Клонируйте репозиторий и запустите локальный стенд. [Установка Docker Compose](https://docs.docker.com/compose/install/)
 
 ```sh
 git clone https://github.com/dmamontov/periodic-table.git
@@ -126,7 +126,7 @@ docker compose -f deploy/local/docker-compose.yml run -T --rm --no-deps catalog-
 
 ## Развёртывание на Linux-сервере
 
-Понадобятся Docker Engine с Compose v2, домен и отдельный смонтированный диск. В примере HTTPS-прокси работает на том же сервере. Направьте домен на сервер и откройте входящие TCP-порты 80 и 443. Перед сборкой задайте адрес своего сайта в `apps/web/src/data/site-url.json` в форке. Он попадёт в sitemap и метаданные для превью ссылок. [Docker Compose в продакшене](https://docs.docker.com/compose/how-tos/production/)
+Понадобятся Docker Engine с Compose 2.23.1+, домен и отдельный смонтированный диск. В примере HTTPS-прокси работает на том же сервере. Направьте домен на сервер и откройте входящие TCP-порты 80 и 443. Перед сборкой задайте адрес своего сайта в `apps/web/src/data/site-url.json` в форке. Он попадёт в sitemap и метаданные для превью ссылок. [Docker Compose в продакшене](https://docs.docker.com/compose/how-tos/production/)
 
 ### Диск и учётные данные
 
@@ -135,31 +135,40 @@ docker compose -f deploy/local/docker-compose.yml run -T --rm --no-deps catalog-
 ```sh
 mountpoint -q /srv/data || { echo 'Mount the data disk at /srv/data first' >&2; exit 1; }
 findmnt --target /srv/data
-sudo install -d -m 0750 /srv/data/periodic-table/postgres /srv/data/periodic-table/s3
+sudo install -d -m 0750 /srv/data/periodic-table/postgres
+sudo install -d -m 0750 -o 65532 -g 65532 /srv/data/periodic-table/minio
 sudo install -d -m 0700 -o "$(id -u)" -g "$(id -g)" /etc/periodic
 ```
 
-Установите OpenSSL и сгенерируйте секреты один раз для новой установки. Скрипту нужен новый целевой каталог. Продакшен-стек монтирует отдельные файлы для ролей PostgreSQL и S3. Храните их вне Git и включите в защищённую резервную копию сервера. [Секреты Compose](https://docs.docker.com/compose/how-tos/use-secrets/)
+Для новой установки создайте файлы паролей PostgreSQL и администратора MinIO. Доступ к каталогу нужен только вашей учётной записи. Compose монтирует каждый файл в тот контейнер, который его использует. [Секреты Compose](https://docs.docker.com/compose/how-tos/use-secrets/)
 
 ```sh
-sh deploy/prod/create-secrets.sh /etc/periodic/secrets
+mkdir -m 0700 /etc/periodic/secrets
+(
+    umask 022
+    openssl rand -hex 32 > /etc/periodic/secrets/postgres-owner
+    openssl rand -hex 32 > /etc/periodic/secrets/postgres-reader
+    openssl rand -hex 32 > /etc/periodic/secrets/minio-root
+)
 install -m 0600 deploy/prod/env.example /etc/periodic/compose.env
 ```
+
+Создайте `s3-reader.aws` и `s3-writer.aws` с разными парами ключей. В каждом файле нужна секция `[default]` с полями `aws_access_key_id` и `aws_secret_access_key`. Перед миграциями задача `s3-init` создаст бакет и назначит две политики MinIO. Задайте монтируемым файлам режим `0644` внутри защищённого каталога и включите его в резервную копию. [Образ MinIO](https://images.chainguard.dev/directory/image/minio/overview)
 
 Настройте `/etc/periodic/compose.env` под свой сервер.
 
 ```dotenv
 CATALOG_DATA_DIR=/srv/data/periodic-table
 CATALOG_SECRETS_DIR=/etc/periodic/secrets
-CATALOG_IMAGE_TAG=v1.0.0
+CATALOG_IMAGE_TAG=v1.0.1
 WEB_PORT=3003
 ```
 
-Конфигурация монтирует существующие дочерние каталоги `postgres` и `s3` внутри `CATALOG_DATA_DIR`. PostgreSQL выполняет скрипт создания ролей при инициализации пустого каталога данных. Если диск используют другие проекты, выделите каждому свой каталог. PostgreSQL и S3 не публикуют порты на хосте. [Продакшен-конфигурация](../deploy/prod/docker-compose.yml) · [Параметры bind mount](https://docs.docker.com/reference/compose-file/services/#volumes) · [Инициализация образа PostgreSQL](https://hub.docker.com/_/postgres)
+Конфигурация монтирует существующие дочерние каталоги `postgres` и `minio` внутри `CATALOG_DATA_DIR`. При инициализации пустого каталога данных образ PostgreSQL выполняет `deploy/postgres.sql` и создаёт роль API с доступом на чтение. Если диск используют другие проекты, выделите каждому свой каталог. PostgreSQL и S3 не публикуют порты на хосте. [Продакшен-конфигурация](../deploy/prod/docker-compose.yml) · [Параметры bind mount](https://docs.docker.com/reference/compose-file/services/#volumes) · [Инициализация образа PostgreSQL](https://hub.docker.com/_/postgres)
 
 ### Запустите первый релиз
 
-Переключитесь на `v1.0.0` и запустите сервис с пустой базой PostgreSQL. Задайте `CATALOG_IMAGE_TAG=v1.0.0` для образов nginx, Go и задачи миграций. Для проверки, сборки и запуска можно использовать `make prod-config`, `make prod-build` и `make prod-up`.
+Переключитесь на нужную ревизию и задайте её тег или коммит в `CATALOG_IMAGE_TAG`. Для новой установки запустите сервис с пустой базой PostgreSQL и пустым каталогом данных MinIO. Для проверки, сборки и запуска можно использовать `make prod-config`, `make prod-build` и `make prod-up`.
 
 ```sh
 pc() {
@@ -204,7 +213,7 @@ curl --fail --silent --output /dev/null https://table.example.com/
 
 Публичные файлы лежат в [каталоге миграции справочника](../apps/backend/migrations/000002/media). [SQL-миграция данных](../apps/backend/migrations/000002_seed_public_catalog.up.sql) записывает их хеши, размеры и типы. Команда `migrate up` создаёт ключи `catalog/<sha256>` условной записью, затем считывает объекты и сверяет хеши. После прерывания повторный запуск использует уже загруженные файлы. Откат схемы или версии каталога оставляет объекты в S3, поскольку на них могут ссылаться другие версии. [Условная запись S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) · [Контрольные суммы S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity-upload.html)
 
-Для SeaweedFS и переезда между S3-провайдерами настройте приватные remotes rclone `catalog-old` и `catalog-new` с доступом к исходному и целевому бакетам. Создайте целевой бакет средствами провайдера. Подставьте его имя вместо `catalog`, если оно другое. Выполните первое копирование без остановки сайта. Перед финальным проходом остановите импорт и публикацию каталога, затем повторите копирование и проверку.
+Настройте два приватных подключения rclone к экземплярам MinIO с именами `catalog-old` и `catalog-new`. На целевом стеке запустите `s3-init` для создания бакета. Подставьте его имя в команды ниже. Первую копию можно сделать при работающем сайте. Перед последним проходом и проверкой приостановите импорт и публикацию каталога.
 
 ```sh
 rclone copy --metadata --immutable --dry-run catalog-old:catalog/catalog catalog-new:catalog/catalog
@@ -237,9 +246,7 @@ rclone check --download --one-way catalog-old:catalog/catalog catalog-new:catalo
 )
 ```
 
-Задайте новые `S3_ENDPOINT` и `S3_BUCKET` в `/etc/periodic/compose.env`, подберите `AWS_REGION` и `S3_PATH_STYLE`. Обновите `s3-reader.aws` и `s3-writer.aws` в `CATALOG_SECRETS_DIR`. Для стороннего провайдера выдайте API права чтения, а задаче обслуживания права чтения и записи в префикс `catalog/` целевого бакета. Выполните `pc up -d --no-build --force-recreate --wait api catalog-init`, чтобы сервисы получили новые настройки. Экспортируйте активный каталог через CLI и проверьте HTTPS в новом профиле браузера. Сохраните прежний бакет и доступ к нему до завершения проверки. Если после возобновления публикаций потребуется откат, сперва скопируйте и проверьте недостающие ключи в старом бакете. [Копирование rclone](https://rclone.org/commands/rclone_copy/) · [Проверка rclone](https://rclone.org/commands/rclone_check/) · [Провайдер SeaweedFS](https://rclone.org/s3/#seaweedfs)
-
-Для крупного разового переноса между бакетами Amazon S3 используйте Batch Copy с инвентаризацией или CSV-манифестом и проверьте отчёт о выполнении. Для переноса при продолжающейся записи в версионируемые бакеты AWS настройте Live Replication для новых объектов и Batch Replication для существующих. AWS DataSync подойдёт, если он поддерживает источник и назначение и нужна управляемая проверка переноса. [AWS Batch Copy](https://docs.aws.amazon.com/AmazonS3/latest/userguide/batch-ops-copy-object.html) · [AWS Batch Replication](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-batch.html) · [Проверка AWS DataSync](https://docs.aws.amazon.com/datasync/latest/userguide/configure-data-verification-options.html)
+Запустите отдельный Compose-проект со своим `CATALOG_DATA_DIR` и портом. Перед переключением трафика экспортируйте активный каталог через CLI и проверьте HTTPS в новом профиле браузера. Сохраните исходный бакет и доступ к нему до конца проверки. [Копирование rclone](https://rclone.org/commands/rclone_copy/) · [Проверка rclone](https://rclone.org/commands/rclone_check/)
 
 ## Резервное копирование и восстановление
 

@@ -2,7 +2,7 @@
 
 English · [Русский](catalog-deployment.ru.md) · [简体中文](catalog-deployment.zh.md)
 
-Run the catalog on your laptop or on one Linux server. nginx serves the Vue build and proxies gRPC-Web and media to Go. PostgreSQL holds catalog versions, and SeaweedFS provides the S3 endpoint for photos, spectra and crystal lattice images.
+Run the catalog on your laptop or on one Linux server. nginx serves the Vue build and proxies gRPC-Web and media to Go. PostgreSQL holds catalog versions, and MinIO provides the S3 endpoint for photos, spectra and crystal lattice images.
 
 ## Contents
 
@@ -15,7 +15,7 @@ Run the catalog on your laptop or on one Linux server. nginx serves the Vue buil
 
 ## Run locally
 
-Install Docker with the Compose v2 plugin. Clone the repository and start the local stack. [Install Docker Compose](https://docs.docker.com/compose/install/)
+Install Docker with the Compose 2.23.1+ plugin. Clone the repository and start the local stack. [Install Docker Compose](https://docs.docker.com/compose/install/)
 
 ```sh
 git clone https://github.com/dmamontov/periodic-table.git
@@ -126,7 +126,7 @@ Import `catalog.json` and its media as one draft. A repeated import returns the 
 
 ## Deploy on one Linux server
 
-Use a Linux server with Docker Engine, the Compose v2 plugin, a domain and a separate mounted disk. Follow the sample with a reverse proxy on the same host. Point the domain at the server and allow inbound TCP 80 and 443. Set the canonical URL in `apps/web/src/data/site-url.json` in your fork before building. It controls the sitemap and sharing metadata. Install the host proxy before adding the site block below. [Docker Compose in production](https://docs.docker.com/compose/how-tos/production/)
+Use a Linux server with Docker Engine, the Compose 2.23.1+ plugin, a domain and a separate mounted disk. Follow the sample with a reverse proxy on the same host. Point the domain at the server and allow inbound TCP 80 and 443. Set the canonical URL in `apps/web/src/data/site-url.json` in your fork before building. It controls the sitemap and sharing metadata. Install the host proxy before adding the site block below. [Docker Compose in production](https://docs.docker.com/compose/how-tos/production/)
 
 ### Prepare the data disk and credentials
 
@@ -135,31 +135,40 @@ This example uses an existing mount at `/srv/data`. Configure the disk to mount 
 ```sh
 mountpoint -q /srv/data || { echo 'Mount the data disk at /srv/data first' >&2; exit 1; }
 findmnt --target /srv/data
-sudo install -d -m 0750 /srv/data/periodic-table/postgres /srv/data/periodic-table/s3
+sudo install -d -m 0750 /srv/data/periodic-table/postgres
+sudo install -d -m 0750 -o 65532 -g 65532 /srv/data/periodic-table/minio
 sudo install -d -m 0700 -o "$(id -u)" -g "$(id -g)" /etc/periodic
 ```
 
-Run the secret generator once for a new installation. Install OpenSSL first. The script expects a new target directory. The production stack mounts role-specific files for PostgreSQL and S3. Keep them outside Git and include them in your server's protected backup. [Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/)
+For a new installation, create the PostgreSQL and MinIO administrator password files. Keep the directory accessible only to your operating account. Compose mounts each file into the container that uses it. [Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/)
 
 ```sh
-sh deploy/prod/create-secrets.sh /etc/periodic/secrets
+mkdir -m 0700 /etc/periodic/secrets
+(
+    umask 022
+    openssl rand -hex 32 > /etc/periodic/secrets/postgres-owner
+    openssl rand -hex 32 > /etc/periodic/secrets/postgres-reader
+    openssl rand -hex 32 > /etc/periodic/secrets/minio-root
+)
 install -m 0600 deploy/prod/env.example /etc/periodic/compose.env
 ```
+
+Create `s3-reader.aws` and `s3-writer.aws` with different access keys and secrets. Use a `[default]` section with `aws_access_key_id` and `aws_secret_access_key`. Compose runs `s3-init` once before the catalog migrations to create the bucket and set the two MinIO policies. Set mode `0644` on those files inside the protected directory and include the directory in your backup. [MinIO image](https://images.chainguard.dev/directory/image/minio/overview)
 
 Edit `/etc/periodic/compose.env` to match your host.
 
 ```dotenv
 CATALOG_DATA_DIR=/srv/data/periodic-table
 CATALOG_SECRETS_DIR=/etc/periodic/secrets
-CATALOG_IMAGE_TAG=v1.0.0
+CATALOG_IMAGE_TAG=v1.0.1
 WEB_PORT=3003
 ```
 
-The production file mounts the `postgres` and `s3` directories under `CATALOG_DATA_DIR` without creating missing host directories. The PostgreSQL image runs its role initialization script on an empty data directory. If the disk serves other projects, allocate a separate subdirectory for each one. PostgreSQL and S3 have no published host ports. [Production Compose file](../deploy/prod/docker-compose.yml) · [Bind mount options](https://docs.docker.com/reference/compose-file/services/#volumes) · [PostgreSQL image initialization](https://hub.docker.com/_/postgres)
+The production file mounts the `postgres` and `minio` directories under `CATALOG_DATA_DIR` without creating missing host directories. On an empty data directory, the PostgreSQL image runs `deploy/postgres.sql` to create the read-only API role. If the disk serves other projects, allocate a separate subdirectory for each one. PostgreSQL and S3 have no published host ports. [Production Compose file](../deploy/prod/docker-compose.yml) · [Bind mount options](https://docs.docker.com/reference/compose-file/services/#volumes) · [PostgreSQL image initialization](https://hub.docker.com/_/postgres)
 
 ### Start the first release
 
-Check out `v1.0.0` and start with an empty PostgreSQL database. Use `CATALOG_IMAGE_TAG=v1.0.0` for the nginx, Go and migration images. You can run the build and start commands below through `make prod-config`, `make prod-build` and `make prod-up`.
+Check out the revision you want to deploy and set `CATALOG_IMAGE_TAG` to its tag or commit. Start with an empty PostgreSQL database and MinIO data directory for a new deployment. You can run the build and start commands below through `make prod-config`, `make prod-build` and `make prod-up`.
 
 ```sh
 pc() {
@@ -204,7 +213,7 @@ Run `pc run -T --rm --no-deps catalog-init catalog rollback VERSION` to reactiva
 
 Keep the public asset files in the [reference migration directory](../apps/backend/migrations/000002/media). The [paired SQL data migration](../apps/backend/migrations/000002_seed_public_catalog.up.sql) records their hashes, sizes and content types. `migrate up` writes the files to immutable `catalog/<sha256>` keys with conditional uploads, then reads them back to check their hashes. An interrupted run can reuse the files it already uploaded. SQL downgrade and catalog rollback leave the S3 objects available to other versions. [S3 conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) · [S3 upload checksums](https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity-upload.html)
 
-For SeaweedFS or a move between S3 providers, configure private rclone remotes named `catalog-old` and `catalog-new`, with access to the existing and destination buckets. Create the destination bucket with provider tools. Use its real name instead of `catalog` if it differs. Run an initial copy while serving traffic. Pause catalog imports and publications for the final pass, then repeat the copy and check.
+Configure private rclone remotes named `catalog-old` and `catalog-new` for the two MinIO instances. Run `s3-init` on the destination stack to create the bucket. Use the configured bucket name in the commands below. You can make the first copy while serving traffic. Pause catalog imports and publications for the final copy and verification.
 
 ```sh
 rclone copy --metadata --immutable --dry-run catalog-old:catalog/catalog catalog-new:catalog/catalog
@@ -212,7 +221,7 @@ rclone copy --metadata --immutable catalog-old:catalog/catalog catalog-new:catal
 rclone check --download --one-way catalog-old:catalog/catalog catalog-new:catalog/catalog
 ```
 
-Compare the destination with the SQL manifest. Configure the destination AWS CLI profile with the private endpoint, the bucket's region and path-style addressing if your provider requires it. Substitute your destination bucket and profile names. The loop verifies the destination metadata and SHA-256 for every key in a published catalog version. `rclone check --download` compares the wider prefix with the source.
+Compare the destination with the SQL manifest. Configure the destination AWS CLI profile with the private endpoint, the bucket's region and path-style addressing. Substitute your destination bucket and profile names. The loop verifies the destination metadata and SHA-256 for every key in a published catalog version. `rclone check --download` compares the wider prefix with the source.
 
 ```sh
 (
@@ -237,9 +246,7 @@ Compare the destination with the SQL manifest. Configure the destination AWS CLI
 )
 ```
 
-Set `S3_ENDPOINT` and `S3_BUCKET` in `/etc/periodic/compose.env`. Set `AWS_REGION` and `S3_PATH_STYLE` for the provider. Update `s3-reader.aws` and `s3-writer.aws` in `CATALOG_SECRETS_DIR`. With the bundled SeaweedFS, the job already reads and writes the `catalog` bucket. For another provider, give the API read access and the owner job read and write access to `catalog/` in the destination bucket. Run `pc up -d --no-build --force-recreate --wait api catalog-init` to remount the files and apply the settings. Export the active catalog through the owner CLI and verify HTTPS in a fresh browser profile. Keep the source bucket and its credentials until validation ends. If you switch back after resuming writes, copy and verify the missing keys in the old bucket before you redirect traffic. [rclone copy](https://rclone.org/commands/rclone_copy/) · [rclone check](https://rclone.org/commands/rclone_check/) · [rclone SeaweedFS provider](https://rclone.org/s3/#seaweedfs)
-
-For a large one-time move within Amazon S3, use S3 Batch Copy with an inventory or CSV manifest and inspect the completion report. For ongoing moves between versioned AWS buckets, set up live replication and use Batch Replication for older objects. Use AWS DataSync when its supported source and destination locations fit the move and you want managed transfer verification. [AWS Batch Copy](https://docs.aws.amazon.com/AmazonS3/latest/userguide/batch-ops-copy-object.html) · [AWS Batch Replication](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-batch.html) · [AWS DataSync verification](https://docs.aws.amazon.com/datasync/latest/userguide/configure-data-verification-options.html)
+Start a separate Compose project with its own `CATALOG_DATA_DIR` and port to verify the destination before switching traffic. Export the active catalog through the owner CLI and verify HTTPS in a fresh browser profile. Keep the source bucket and access to it through validation. [rclone copy](https://rclone.org/commands/rclone_copy/) · [rclone check](https://rclone.org/commands/rclone_check/)
 
 ## Back up and restore
 

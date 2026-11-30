@@ -16,7 +16,7 @@
 
 ## 快速开始
 
-安装 Git、带 Compose v2 的 Docker 以及 Make。
+安装 Git、带 Compose 2.23.1+ 的 Docker 以及 Make。
 
 ```sh
 git clone https://github.com/dmamontov/periodic-table.git
@@ -24,7 +24,7 @@ cd periodic-table
 make local-up
 ```
 
-打开 [http://localhost:3003](http://localhost:3003)。本地环境包含 nginx、Go API、PostgreSQL 和 SeaweedFS。[SQL 迁移](apps/backend/migrations/000002_seed_public_catalog.up.sql)将公开参考数据写入 PostgreSQL 的类型化表。初始化任务验证 S3 中的文件，然后发布目录。收藏初始为空。运行 `make local-down` 可停止服务并保留本地数据卷。
+打开 [http://localhost:3003](http://localhost:3003)。本地环境包含 nginx、Go API、PostgreSQL 和 MinIO。[SQL 迁移](apps/backend/migrations/000002_seed_public_catalog.up.sql)将公开参考数据写入 PostgreSQL 的类型化表。初始化任务验证 S3 中的文件，然后发布目录。收藏初始为空。运行 `make local-down` 可停止服务并保留本地数据卷。
 
 ## 常用命令
 

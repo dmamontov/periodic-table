@@ -25,6 +25,7 @@ current() {
 
 if [ "${1:-}" = --fresh ]; then
   compose up -d --wait postgres s3
+  compose run -T --rm --no-deps s3-init
   if compose run -T --rm --no-deps --build -e S3_ENDPOINT=http://127.0.0.1:1 -e AWS_MAX_ATTEMPTS=1 \
       catalog-init migrate up > "$test_root/migration-error.log" 2>&1; then
     echo 'Migration published a catalog with missing S3 objects' >&2

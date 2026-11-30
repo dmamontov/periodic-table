@@ -16,7 +16,7 @@
 
 ## Быстрый старт
 
-Установите Git, Docker с Compose v2 и Make.
+Установите Git, Docker с Compose 2.23.1+ и Make.
 
 ```sh
 git clone https://github.com/dmamontov/periodic-table.git
@@ -24,7 +24,7 @@ cd periodic-table
 make local-up
 ```
 
-Откройте [http://localhost:3003](http://localhost:3003). Локальный стек запускает nginx, Go API, PostgreSQL и SeaweedFS. [SQL-миграция](apps/backend/migrations/000002_seed_public_catalog.up.sql) записывает публичный справочник в типизированные таблицы PostgreSQL. Задача инициализации проверяет его файлы в S3 перед публикацией. Коллекция начинается с пустого списка. Команда `make local-down` останавливает сервисы и сохраняет тома.
+Откройте [http://localhost:3003](http://localhost:3003). Локальный стек запускает nginx, Go API, PostgreSQL и MinIO. [SQL-миграция](apps/backend/migrations/000002_seed_public_catalog.up.sql) записывает публичный справочник в типизированные таблицы PostgreSQL. Задача инициализации проверяет его файлы в S3 перед публикацией. Коллекция начинается с пустого списка. Команда `make local-down` останавливает сервисы и сохраняет тома.
 
 ## Команды
 

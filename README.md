@@ -16,7 +16,7 @@ Explore all 118 elements, from physical properties and isotopes to crystal struc
 
 ## Quick start
 
-Install Git, Docker with Compose v2, and Make.
+Install Git, Docker with Compose 2.23.1+, and Make.
 
 ```sh
 git clone https://github.com/dmamontov/periodic-table.git
@@ -24,7 +24,7 @@ cd periodic-table
 make local-up
 ```
 
-Open [http://localhost:3003](http://localhost:3003). The local stack starts nginx, the Go API, PostgreSQL and SeaweedFS. The [SQL migration](apps/backend/migrations/000002_seed_public_catalog.up.sql) writes the public reference data to typed PostgreSQL rows. The init job verifies its media in S3 before publishing the catalog. The collection starts empty. Stop the services with `make local-down` to keep the local data volumes.
+Open [http://localhost:3003](http://localhost:3003). The local stack starts nginx, the Go API, PostgreSQL and MinIO. The [SQL migration](apps/backend/migrations/000002_seed_public_catalog.up.sql) writes the public reference data to typed PostgreSQL rows. The init job verifies its media in S3 before publishing the catalog. The collection starts empty. Stop the services with `make local-down` to keep the local data volumes.
 
 ## Commands
 

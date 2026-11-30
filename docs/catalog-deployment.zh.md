@@ -2,7 +2,7 @@
 
 [English](catalog-deployment.md) · [Русский](catalog-deployment.ru.md) · 简体中文
 
-你可以在电脑或一台 Linux 服务器上运行元素目录。nginx 提供 Vue 构建产物，并将 gRPC-Web 和媒体请求转发给 Go。PostgreSQL 保存目录版本，SeaweedFS 提供 S3 接口，存储照片、光谱和晶格图。
+你可以在电脑或一台 Linux 服务器上运行元素目录。nginx 提供 Vue 构建产物，并将 gRPC-Web 和媒体请求转发给 Go。PostgreSQL 保存目录版本，MinIO 提供 S3 接口，存储照片、光谱和晶格图。
 
 ## 目录
 
@@ -15,7 +15,7 @@
 
 ## 本地运行
 
-安装 Docker 和 Compose v2 插件，克隆仓库并启动本地环境。[安装 Docker Compose](https://docs.docker.com/compose/install/)
+安装 Docker 和 Compose 2.23.1+ 插件，克隆仓库并启动本地环境。[安装 Docker Compose](https://docs.docker.com/compose/install/)
 
 ```sh
 git clone https://github.com/dmamontov/periodic-table.git
@@ -124,7 +124,7 @@ docker compose -f deploy/local/docker-compose.yml run -T --rm --no-deps catalog-
 
 ## 部署到一台 Linux 服务器
 
-准备装有 Docker Engine 和 Compose v2 插件的 Linux 服务器、域名和独立的数据盘。示例在同一台服务器上运行 HTTPS 反向代理。将域名指向服务器，并开放入站 TCP 端口 80 和 443。构建前，在你的 fork 中修改 `apps/web/src/data/site-url.json`，让站点地图和分享信息使用自己的域名。[Docker Compose 生产部署](https://docs.docker.com/compose/how-tos/production/)
+准备装有 Docker Engine 和 Compose 2.23.1+ 插件的 Linux 服务器、域名和独立的数据盘。示例在同一台服务器上运行 HTTPS 反向代理。将域名指向服务器，并开放入站 TCP 端口 80 和 443。构建前，在你的 fork 中修改 `apps/web/src/data/site-url.json`，让站点地图和分享信息使用自己的域名。[Docker Compose 生产部署](https://docs.docker.com/compose/how-tos/production/)
 
 ### 准备数据盘和凭据
 
@@ -133,31 +133,40 @@ docker compose -f deploy/local/docker-compose.yml run -T --rm --no-deps catalog-
 ```sh
 mountpoint -q /srv/data || { echo 'Mount the data disk at /srv/data first' >&2; exit 1; }
 findmnt --target /srv/data
-sudo install -d -m 0750 /srv/data/periodic-table/postgres /srv/data/periodic-table/s3
+sudo install -d -m 0750 /srv/data/periodic-table/postgres
+sudo install -d -m 0750 -o 65532 -g 65532 /srv/data/periodic-table/minio
 sudo install -d -m 0700 -o "$(id -u)" -g "$(id -g)" /etc/periodic
 ```
 
-安装 OpenSSL。新安装时运行一次凭据生成脚本，目标目录必须尚不存在。生产环境将 PostgreSQL 和 S3 的凭据按角色分别挂载。将这些文件放在 Git 仓库之外，并纳入服务器的受保护备份。[Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/)
+首次安装时，创建 PostgreSQL 和 MinIO 管理员的密码文件。仅允许部署账号访问该目录。Compose 会将每个文件挂载到使用它的容器中。[Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/)
 
 ```sh
-sh deploy/prod/create-secrets.sh /etc/periodic/secrets
+mkdir -m 0700 /etc/periodic/secrets
+(
+    umask 022
+    openssl rand -hex 32 > /etc/periodic/secrets/postgres-owner
+    openssl rand -hex 32 > /etc/periodic/secrets/postgres-reader
+    openssl rand -hex 32 > /etc/periodic/secrets/minio-root
+)
 install -m 0600 deploy/prod/env.example /etc/periodic/compose.env
 ```
+
+创建 `s3-reader.aws` 和 `s3-writer.aws`，为两个账号使用不同的密钥。每个文件都使用 `[default]` 节，包含 `aws_access_key_id` 和 `aws_secret_access_key`。Compose 会在目录迁移前运行 `s3-init`，创建存储桶并分配两项 MinIO 权限策略。将受保护目录中的挂载文件权限设为 `0644`，并备份该目录。[MinIO 镜像](https://images.chainguard.dev/directory/image/minio/overview)
 
 编辑 `/etc/periodic/compose.env`，使其符合你的服务器配置。
 
 ```dotenv
 CATALOG_DATA_DIR=/srv/data/periodic-table
 CATALOG_SECRETS_DIR=/etc/periodic/secrets
-CATALOG_IMAGE_TAG=v1.0.0
+CATALOG_IMAGE_TAG=v1.0.1
 WEB_PORT=3003
 ```
 
-生产配置挂载 `CATALOG_DATA_DIR` 下已有的 `postgres` 和 `s3` 子目录。PostgreSQL 镜像初始化空数据目录时会执行角色脚本。若其他项目也使用同一块磁盘，为每个项目分配独立子目录。PostgreSQL 和 S3 不向主机发布端口。[生产 Compose 配置](../deploy/prod/docker-compose.yml) · [绑定挂载选项](https://docs.docker.com/reference/compose-file/services/#volumes) · [PostgreSQL 镜像初始化](https://hub.docker.com/_/postgres)
+生产配置挂载 `CATALOG_DATA_DIR` 下已有的 `postgres` 和 `minio` 子目录。PostgreSQL 镜像初始化空数据目录时会执行 `deploy/postgres.sql`，创建 API 的只读角色。若其他项目也使用同一块磁盘，为每个项目分配独立子目录。PostgreSQL 和 S3 不向主机发布端口。[生产 Compose 配置](../deploy/prod/docker-compose.yml) · [绑定挂载选项](https://docs.docker.com/reference/compose-file/services/#volumes) · [PostgreSQL 镜像初始化](https://hub.docker.com/_/postgres)
 
 ### 启动第一个版本
 
-检出 `v1.0.0`，并使用空的 PostgreSQL 数据库启动服务。用 `CATALOG_IMAGE_TAG=v1.0.0` 标记 nginx、Go 和迁移任务的镜像。可通过 `make prod-config`、`make prod-build` 和 `make prod-up` 检查配置、构建镜像与启动服务。
+检出要部署的版本，将其标签或提交填入 `CATALOG_IMAGE_TAG`。首次部署请使用空的 PostgreSQL 数据库和 MinIO 数据目录。可通过 `make prod-config`、`make prod-build` 和 `make prod-up` 检查配置、构建镜像与启动服务。
 
 ```sh
 pc() {
@@ -202,7 +211,7 @@ curl --fail --silent --output /dev/null https://table.example.com/
 
 公开媒体文件位于[参考数据迁移目录](../apps/backend/migrations/000002/media)。[SQL 数据迁移](../apps/backend/migrations/000002_seed_public_catalog.up.sql)记录文件的哈希值、大小和类型。`migrate up` 使用条件写入创建 `catalog/<sha256>` 键，然后回读文件验证哈希值。中断后重试时，已上传的文件可以复用。回滚 SQL 或切换目录版本后，S3 会保留这些对象供其他版本使用。[S3 条件写入](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) · [S3 上传校验](https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity-upload.html)
 
-迁移 SeaweedFS 或在不同 S3 提供商之间搬迁时，配置名为 `catalog-old` 和 `catalog-new` 的两个私有 rclone remote。用提供商工具创建目标存储桶。若实际存储桶名称不同，请替换示例中的 `catalog`。站点运行期间可以执行第一次复制。最后一轮复制前暂停目录导入和发布，再执行复制和校验。
+为两个 MinIO 实例配置名为 `catalog-old` 和 `catalog-new` 的私有 rclone remote。在目标环境运行 `s3-init` 创建存储桶。在下列命令中使用配置的存储桶名称。首次复制可以在站点运行时执行。最后一次复制和验证前，请暂停目录导入和发布。
 
 ```sh
 rclone copy --metadata --immutable --dry-run catalog-old:catalog/catalog catalog-new:catalog/catalog
@@ -235,9 +244,7 @@ rclone check --download --one-way catalog-old:catalog/catalog catalog-new:catalo
 )
 ```
 
-在 `/etc/periodic/compose.env` 中设置新的 `S3_ENDPOINT` 和 `S3_BUCKET`，并根据提供商设置 `AWS_REGION` 和 `S3_PATH_STYLE`。更新 `CATALOG_SECRETS_DIR` 下的 `s3-reader.aws` 和 `s3-writer.aws`。使用其他提供商时，授予 API 读取目标桶 `catalog/` 前缀的权限，授予维护任务读写权限。执行 `pc up -d --no-build --force-recreate --wait api catalog-init` 重新挂载文件并应用配置。用维护 CLI 导出当前目录，在全新的浏览器配置中检查 HTTPS。保留原桶和凭据，直到验证结束。如果恢复发布之后需要回切，先将旧桶缺失的键复制过去并校验，再切换流量。[rclone copy](https://rclone.org/commands/rclone_copy/) · [rclone check](https://rclone.org/commands/rclone_check/) · [rclone SeaweedFS 配置](https://rclone.org/s3/#seaweedfs)
-
-Amazon S3 内的大规模一次性搬迁可使用 Batch Copy 和清单，在结束后检查结果报告。AWS 版本化存储桶之间需要持续迁移时，用实时复制处理新对象，用 Batch Replication 补齐旧对象。如果源和目标都在支持范围内，可使用 AWS DataSync 和它的托管校验。[AWS Batch Copy](https://docs.aws.amazon.com/AmazonS3/latest/userguide/batch-ops-copy-object.html) · [AWS Batch Replication](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-batch.html) · [AWS DataSync 校验](https://docs.aws.amazon.com/datasync/latest/userguide/configure-data-verification-options.html)
+使用独立的 `CATALOG_DATA_DIR` 和端口启动另一个 Compose 项目。切换流量前，使用维护 CLI 导出活动目录，并在新的浏览器配置中验证 HTTPS。验证结束前，请保留源存储桶及其访问权限。[rclone copy](https://rclone.org/commands/rclone_copy/) · [rclone check](https://rclone.org/commands/rclone_check/)
 
 ## 备份和恢复
 

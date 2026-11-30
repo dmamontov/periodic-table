@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1.14
 FROM golang:1.24-alpine AS sitemap
 WORKDIR /src
 COPY apps/backend/go.mod apps/backend/go.sum ./
@@ -23,11 +23,11 @@ COPY apps/web ./apps/web
 
 FROM workspace AS build
 COPY --from=sitemap /sitemap.xml /app/apps/web/public/sitemap.xml
-RUN pnpm --dir apps/web run build && chmod -R a+rX /app/apps/web/dist
+RUN pnpm --dir apps/web run build
 
 FROM nginx:1.31-alpine AS production
 ENV API_UPSTREAM=api:8080
 ENV NGINX_ENVSUBST_FILTER=API_UPSTREAM
-COPY apps/web/nginx.conf /etc/nginx/templates/default.conf.template
-COPY --from=build /app/apps/web/dist /usr/share/nginx/html
+COPY --chmod=644 apps/web/nginx.conf /etc/nginx/templates/default.conf.template
+COPY --from=build --chmod=u=rwX,go=rX /app/apps/web/dist /usr/share/nginx/html
 EXPOSE 3000

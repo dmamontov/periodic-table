@@ -1,5 +1,12 @@
 name: periodic-local
 
+x-s3-client: &s3-client
+  AWS_SHARED_CREDENTIALS_FILE: /run/secrets/aws_credentials
+  AWS_EC2_METADATA_DISABLED: "true"
+  S3_BUCKET: catalog
+  S3_ENDPOINT: http://s3:9000
+  S3_PATH_STYLE: "true"
+
 services:
   web:
     build:
@@ -20,12 +27,11 @@ services:
       dockerfile: apps/backend/Dockerfile
       target: production
     environment:
+      <<: *s3-client
       DATABASE_URL: postgres://catalog_reader:local-catalog-reader@postgres:5432/catalog?sslmode=disable
-      S3_ENDPOINT: http://s3:8333
-      S3_BUCKET: catalog
-      S3_PATH_STYLE: "true"
-      AWS_ACCESS_KEY_ID: local-catalog-reader
-      AWS_SECRET_ACCESS_KEY: local-reader-secret-only-for-compose
+    configs:
+      - source: s3_reader
+        target: /run/secrets/aws_credentials
     depends_on:
       catalog-init:
         condition: service_completed_successfully
@@ -41,17 +47,16 @@ services:
       dockerfile: apps/backend/Dockerfile
       target: bootstrap
     environment:
+      <<: *s3-client
       DATABASE_URL: postgres://catalog_owner:local-catalog-owner@postgres:5432/catalog?sslmode=disable
-      S3_ENDPOINT: http://s3:8333
-      S3_BUCKET: catalog
-      S3_PATH_STYLE: "true"
-      AWS_ACCESS_KEY_ID: local-catalog-writer
-      AWS_SECRET_ACCESS_KEY: local-writer-secret-only-for-compose
+    configs:
+      - source: s3_writer
+        target: /run/secrets/aws_credentials
     depends_on:
       postgres:
         condition: service_healthy
-      s3:
-        condition: service_healthy
+      s3-init:
+        condition: service_completed_successfully
 
   postgres:
     image: postgres:17.11-alpine
@@ -59,26 +64,66 @@ services:
       POSTGRES_DB: catalog
       POSTGRES_USER: catalog_owner
       POSTGRES_PASSWORD: local-catalog-owner
+    configs:
+      - source: local_reader_password
+        target: /run/secrets/postgres_reader
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./postgres.sql:/docker-entrypoint-initdb.d/20-roles.sql:ro
+      - ../postgres.sql:/docker-entrypoint-initdb.d/20-catalog-reader.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready --host=127.0.0.1 --username=catalog_owner --dbname=catalog"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "catalog_owner", "-d", "catalog"]
       interval: 2s
       retries: 15
 
   s3:
-    image: chrislusf/seaweedfs:4.48
-    command: ["mini", "-dir=/data", "-bucket=catalog", "-s3.config=/etc/seaweedfs/s3.json", "-master.telemetry=false", "-webdav=false", "-admin.ui=false"]
+    image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio@sha256:fdbc0d5b977a24ad86a8525f49c6bec64fe869742f92b9009957e67f80729ae4}
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: catalog-admin
+      MINIO_ROOT_PASSWORD_FILE: /run/secrets/minio_root_password
+    configs:
+      - source: minio_root_password
+        target: /run/secrets/minio_root_password
     volumes:
-      - s3data:/data
-      - ./s3.json:/etc/seaweedfs/s3.json:ro
-    healthcheck:
-      test: ["CMD-SHELL", "wget -S -O /dev/null http://127.0.0.1:8333/ 2>&1 | grep -q HTTP/"]
-      interval: 3s
-      timeout: 5s
-      retries: 15
+      - miniodata:/data
+
+  s3-init:
+    image: ${MINIO_CLIENT_IMAGE:-cgr.dev/chainguard/minio-client@sha256:ba4ced4e2873521c4207479389dedd4bb853bb8045eee79f053a1aeb477a796b}
+    entrypoint: ["/bin/sh", "/run/configs/minio-init.sh"]
+    environment:
+      <<: *s3-client
+      MINIO_ROOT_USER: catalog-admin
+    depends_on:
+      s3:
+        condition: service_started
+    configs:
+      - source: minio_init
+        target: /run/configs/minio-init.sh
+      - source: minio_root_password
+        target: /run/secrets/minio_root_password
+      - source: s3_reader
+        target: /run/secrets/s3_reader
+      - source: s3_writer
+        target: /run/secrets/s3_writer
 
 volumes:
   pgdata:
-  s3data:
+  miniodata:
+
+configs:
+  local_reader_password:
+    content: local-catalog-reader
+  minio_init:
+    file: ../minio-init.sh
+  minio_root_password:
+    content: local-minio-admin-password
+  s3_reader:
+    content: |
+      [default]
+      aws_access_key_id = local-catalog-reader
+      aws_secret_access_key = local-reader-secret-only-for-compose
+  s3_writer:
+    content: |
+      [default]
+      aws_access_key_id = local-catalog-writer
+      aws_secret_access_key = local-writer-secret-only-for-compose
