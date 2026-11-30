@@ -17,7 +17,7 @@ const { ELEMENTS, WISHLIST } = vi.hoisted(() => {
   return { ELEMENTS: elements, WISHLIST: wishlist };
 });
 
-vi.mock('../../../src/data', () => ({
+vi.mock('../../../src/catalog/elements', () => ({
   allCategories: [
     { id: 'nonmetal', color: '#00ccff' },
     { id: 'transition', color: '#ffcc00' },
@@ -46,7 +46,7 @@ vi.mock('../../../src/utils/element/detail', () => ({
   getElementDecayMode: () => undefined,
 }));
 
-vi.mock('../../../src/data/siteConfig', () => ({
+vi.mock('../../../src/config/site', () => ({
   collectionName: 'Test Collection',
   siteTitle: 'Test Site',
   siteUrl: 'https://test.example',

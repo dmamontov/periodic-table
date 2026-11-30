@@ -1,6 +1,6 @@
 import { catalog } from '../../catalog/current';
 import { MediaKind } from '../../gen/catalog/v1/catalog_pb';
-import { storedElementDetails } from '../../data';
+import { storedElementDetails } from '../../catalog/elements';
 import { getSymbolByNumber } from './lookup';
 
 export function hasElementImage(number: number): boolean {
@@ -19,7 +19,13 @@ export function getElementSpectrumUrl(number: number): string | null {
   return catalog.media[`${MediaKind.OPTICAL_SPECTRUM}:${number}`] ?? null;
 }
 
+const gridImages = import.meta.glob<string>('../../assets/grid-structures/*.gif', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+
 export function getGridStructureImageUrlByNum(num: number | null | undefined): string | null {
   if (num === null || num === undefined) return null;
-  return catalog.media[`${MediaKind.CRYSTAL_GRID}:${num}`] ?? null;
+  return gridImages[`../../assets/grid-structures/${num}.gif`] ?? null;
 }

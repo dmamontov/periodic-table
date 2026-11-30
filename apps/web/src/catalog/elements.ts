@@ -4,7 +4,7 @@ import type { CategoryId } from '../types/element/category';
 import type { LocalizedLabel } from '../utils/localizedLabel';
 import { CATEGORY_COLORS } from '../theme/colors';
 import { getCategoryColor, getElementCategory } from '../utils/element/category';
-import { catalog } from '../catalog/current';
+import { catalog } from './current';
 
 const { elements: rawElements, collection: myElements } = catalog;
 export const storedElementDetails: Record<string, StoredElementDetail> = catalog.details;

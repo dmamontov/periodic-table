@@ -132,9 +132,6 @@ func TestBuildRejectsBrokenCatalogs(t *testing.T) {
 		{"missing optical spectrum", func(input *catalogSource) {
 			input.Elements[0].Detail = json.RawMessage(`{"overview":{"hasSpectre":true}}`)
 		}, "missing optical spectrum"},
-		{"missing grid", func(input *catalogSource) {
-			input.Elements[0].Detail = json.RawMessage(`{"grid":{"structureCode":"1 | 12"}}`)
-		}, "missing crystal structure"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

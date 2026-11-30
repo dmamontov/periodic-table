@@ -17,7 +17,7 @@ const H: Element = {
 
 const FE: Element = { ...H, number: 26, symbol: 'Fe', row: 4, col: 8, category: 'transition' };
 
-vi.mock('../../../src/data', () => ({
+vi.mock('../../../src/catalog/elements', () => ({
   elements: [H, FE],
 }));
 

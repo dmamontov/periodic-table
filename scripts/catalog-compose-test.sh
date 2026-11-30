@@ -47,7 +47,7 @@ if [ "${1:-}" = --fresh ]; then
             WHERE nspname = $$public$$),
            (SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal)
   ')
-  if [ "$migrated" != '118|354|210|1|0|0|0|0' ]; then
+  if [ "$migrated" != '118|354|198|1|0|0|0|0' ]; then
     printf 'Unexpected initial migration state: %s\n' "$migrated" >&2
     exit 1
   fi

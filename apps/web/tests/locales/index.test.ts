@@ -8,7 +8,7 @@ vi.mock('../../src/utils/element/lookup', () => ({
   getSymbolByNumber: (number: number) => (number === 1 ? 'H' : number === 999 ? 'Xx' : null),
 }));
 
-vi.mock('../../src/data/siteConfig', () => ({
+vi.mock('../../src/config/site', () => ({
   collectionName: { ru: 'Моя коллекция', en: 'My collection', zh: '我的收藏' },
 }));
 

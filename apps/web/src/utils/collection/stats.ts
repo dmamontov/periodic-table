@@ -1,5 +1,5 @@
 import type { CategoryId } from '../../types/element/category';
-import { allCategories, elements } from '../../data';
+import { allCategories, elements } from '../../catalog/elements';
 import { isElementRadioactive, isElementWeaklyRadioactive } from '../element/lookup';
 
 /** Elements past einsteinium (99) are too short-lived to ever hold a physical sample of. */

@@ -109,7 +109,9 @@ docker compose -f deploy/local/docker-compose.yml run --rm --no-deps \
 
 ## 部署到一台 Linux 服务器
 
-准备装有 Docker Engine 和 Compose 2.23.1+ 插件的 Linux 服务器、域名和独立的数据盘。示例在同一台服务器上运行 HTTPS 反向代理。将域名指向服务器，并开放入站 TCP 端口 80 和 443。构建前，在你的 fork 中修改 `apps/web/src/data/site-url.json`，让站点地图和分享信息使用自己的域名。[Docker Compose 生产部署](https://docs.docker.com/compose/how-tos/production/)
+准备装有 Docker Engine 和 Compose 2.23.1+ 插件的 Linux 服务器、域名和独立的数据盘。示例在同一台服务器上运行 HTTPS 反向代理。将域名指向服务器，并开放入站 TCP 端口 80 和 443。构建前，在 Compose 环境中设置 `VITE_SITE_URL`。站点地图、robots.txt 和分享元数据使用同一地址。[Docker Compose 生产部署](https://docs.docker.com/compose/how-tos/production/)
+
+公开默认值保存在 `apps/web/.env`。本地构建时在 `apps/web/.env.local` 中覆盖这些值，构建镜像时使用 Compose 环境文件。使用 `VITE_SITE_TITLE_EN`、`VITE_SITE_TITLE_RU` 和 `VITE_SITE_TITLE_ZH` 设置各语言标题，使用 `VITE_COLLECTION_NAME_EN`、`VITE_COLLECTION_NAME_RU` 和 `VITE_COLLECTION_NAME_ZH` 设置收藏名称。修改后重新构建 Web 镜像。请将凭据保存在 `VITE_*` 之外。[Vite 环境变量](https://vite.dev/guide/env-and-mode.html)
 
 ### 准备数据盘和凭据
 
@@ -143,7 +145,7 @@ install -m 0600 deploy/prod/env.example /etc/periodic/compose.env
 ```dotenv
 CATALOG_DATA_DIR=/srv/data/periodic-table
 CATALOG_SECRETS_DIR=/etc/periodic/secrets
-CATALOG_IMAGE_TAG=v1.0.3
+CATALOG_IMAGE_TAG=v1.0.4
 WEB_PORT=3003
 ```
 
@@ -197,6 +199,8 @@ curl --fail --silent --output /dev/null https://table.example.com/
 ## 迁移 S3 存储桶
 
 公开媒体文件位于[参考数据迁移目录](../apps/backend/migrations/000002/media)。[SQL 数据迁移](../apps/backend/migrations/000002_seed_public_catalog.up.sql)记录文件的哈希值、大小和类型。`migrate up` 使用条件写入创建 `catalog/<sha256>` 键，然后回读文件验证哈希值。中断后重试时，已上传的文件可以复用。回滚 SQL 或切换目录版本后，S3 会保留这些对象供其他版本使用。[S3 条件写入](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) · [S3 上传校验](https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity-upload.html)
+
+晶格动画随前端构建发布，由 Workbox 预缓存以支持离线查看。
 
 为两个 MinIO 实例配置名为 `catalog-old` 和 `catalog-new` 的私有 rclone remote。在目标环境运行 `s3-init` 创建存储桶。在下列命令中使用配置的存储桶名称。首次复制可以在站点运行时执行。最后一次复制和验证前，请暂停编辑收藏和愿望清单。
 

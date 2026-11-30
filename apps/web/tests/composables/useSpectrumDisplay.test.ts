@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import type { CollectionSpectrumData } from '../../src/types/collection/spectrum';
 import type { SpectrumAnnotation } from '../../src/types/collection/collection';
 
-vi.mock('../../src/data', () => ({
+vi.mock('../../src/catalog/elements', () => ({
   collectionSpectrumFilenames: {
     'po210-1': { ru: 'спектр.xml', en: 'spectrum.xml', zh: '光谱.xml' },
   },

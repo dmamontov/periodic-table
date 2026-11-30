@@ -29,12 +29,12 @@ vi.mock('../../../src/utils/element/detailSections', () => ({
   parseOxidationStates: vi.fn(() => null),
 }));
 
-vi.mock('../../../src/data/siteConfig', () => ({
+vi.mock('../../../src/config/site', () => ({
   siteTitle: 'Periodic Table',
   siteUrl: 'https://test.example',
 }));
 
-vi.mock('../../../src/data', () => ({
+vi.mock('../../../src/catalog/elements', () => ({
   storedElementDetails: {},
   mainElements: [],
   lanthanides: [],

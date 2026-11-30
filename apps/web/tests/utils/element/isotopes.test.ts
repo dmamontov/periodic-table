@@ -6,7 +6,7 @@ import {
   formatMainIsotopesHtml,
   formatSpectrumOriginHtml,
 } from '../../../src/utils/element/isotopes';
-import { storedElementDetails } from '../../../src/data';
+import { storedElementDetails } from '../../../src/catalog/elements';
 import { getSymbolByNumber } from '../../../src/utils/element/lookup';
 import { localeMessages } from '../../../src/locales';
 import type { ElementCollectionDecayParent } from '../../../src/types/collection/collection';

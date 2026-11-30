@@ -6,9 +6,9 @@ import type { OxidationStateRows } from '../../../src/utils/element/detailSectio
 import { mountComponent } from '../../helpers/mountComponent';
 
 // CollectionGammaSpectrum.vue and ElementMiniTable.vue (statically imported here) both eagerly read
-// from src/data / the moved-out utils - mocked out so no test in this file ever touches the real
+// from src/catalog/elements / the moved-out utils - mocked out so no test in this file ever touches the real
 // personal collection.
-vi.mock('../../../src/data', () => ({
+vi.mock('../../../src/catalog/elements', () => ({
   mainElements: [],
   lanthanides: [],
   actinides: [],

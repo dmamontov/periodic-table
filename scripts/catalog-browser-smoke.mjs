@@ -56,6 +56,12 @@ try {
     const image = document.querySelector('.element-sidebar__image');
     return image?.complete && image.naturalWidth > 0;
   });
+  const gridImage = element.locator('.element-sidebar__grid-image').first();
+  assert.match(await gridImage.getAttribute('src'), /^\/assets\/[^/]+\.gif$/);
+  await element.waitForFunction(() => {
+    const grid = document.querySelector('.element-sidebar__grid-image');
+    return grid?.complete && grid.naturalWidth > 0;
+  });
   await element.locator('.collection-gamma-spectrum__chart').first().waitFor();
   const downloadLink = element.locator('a.collection-gamma-spectrum__download').first();
   const xml = await downloadLink.getAttribute('href');
@@ -74,7 +80,7 @@ try {
   const collection = await context.newPage();
   await collection.goto(url + '/collection');
   await collection.locator('.collection-panel__title').waitFor();
-  console.log('gRPC-Web, complete offline cache, direct element route, photo, gamma chart and XML verified');
+  console.log('gRPC-Web, complete offline cache, direct element route, photo, crystal grid, gamma chart and XML verified');
 } finally {
   await browser.close();
 }

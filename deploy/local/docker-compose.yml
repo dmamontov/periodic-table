@@ -14,7 +14,14 @@ services:
       dockerfile: apps/web/Dockerfile
       target: production
       args:
-        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+        - NPM_REGISTRY
+        - VITE_SITE_URL
+        - VITE_SITE_TITLE_EN
+        - VITE_SITE_TITLE_RU
+        - VITE_SITE_TITLE_ZH
+        - VITE_COLLECTION_NAME_EN
+        - VITE_COLLECTION_NAME_RU
+        - VITE_COLLECTION_NAME_ZH
     ports:
       - "127.0.0.1:${WEB_PORT:-3003}:3000"
     depends_on:

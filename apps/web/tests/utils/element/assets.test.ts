@@ -10,7 +10,7 @@ const DETAILS: Record<string, StoredElementDetail> = {
   Zz: { overview: { hasImage: true, hasSpectre: true } },
 };
 
-vi.mock('../../../src/data', () => ({
+vi.mock('../../../src/catalog/elements', () => ({
   storedElementDetails: DETAILS,
 }));
 
@@ -72,6 +72,6 @@ describe('getGridStructureImageUrlByNum', () => {
   });
 
   it('resolves the manifest URL for a registered num', () => {
-    expect(getGridStructureImageUrlByNum(5)).toEqual('/media/fifth-grid');
+    expect(getGridStructureImageUrlByNum(5)).toMatch(/\/grid-structures\/5\.gif$/);
   });
 });

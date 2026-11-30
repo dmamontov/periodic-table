@@ -4,8 +4,8 @@ import type { HeatmapId } from '../../../src/types/heatmap';
 import { mountComponent } from '../../helpers/mountComponent';
 
 // src/utils/heatmap.ts (imported by HeatmapSelector) eagerly precomputes datasets from `elements`/
-// `storedElementDetails` at module load - mock '../../src/data' so that never touches the real collection.
-vi.mock('../../../src/data', async () => {
+// `storedElementDetails` at module load - mock '../../src/catalog/elements' so that never touches the real collection.
+vi.mock('../../../src/catalog/elements', async () => {
   const { MOCK_ELEMENTS } = await import('../../helpers/elementFixtures');
   return {
     elements: MOCK_ELEMENTS,

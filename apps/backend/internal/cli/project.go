@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"encoding/json"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -13,6 +12,7 @@ import (
 	"github.com/dmamontov/periodic-table/apps/backend/internal/config"
 	"github.com/dmamontov/periodic-table/apps/backend/internal/models/dataset"
 	"github.com/dmamontov/periodic-table/apps/backend/migrations"
+	"github.com/joho/godotenv"
 	"github.com/spf13/cobra"
 )
 
@@ -43,12 +43,18 @@ func referenceDirectory() string {
 
 func newSitemapCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "sitemap", Short: "Generate the site's element sitemap", Args: cobra.NoArgs}
-	config := cmd.Flags().String("site-config", "", "JSON file with a siteUrl property")
+	siteURL := cmd.Flags().String("site-url", "", "canonical website URL (defaults to VITE_SITE_URL)")
 	output := cmd.Flags().String("output", "", "destination XML file")
 	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
-		configPath := *config
-		if configPath == "" {
-			configPath = projectFile("apps/web/src/data/site-url.json")
+		address := *siteURL
+
+		if !cmd.Flags().Changed("site-url") {
+			var err error
+
+			address, err = sitemapSiteURL()
+			if err != nil {
+				return err
+			}
 		}
 
 		out := *output
@@ -61,7 +67,7 @@ func newSitemapCommand() *cobra.Command {
 			return err
 		}
 
-		count, err := writeSitemap(symbols, configPath, out)
+		count, err := writeSitemap(symbols, address, out)
 		if err != nil {
 			return err
 		}
@@ -85,23 +91,36 @@ type sitemap struct {
 	URLs      []sitemapEntry `xml:"url"`
 }
 
-func writeSitemap(symbols []string, config, output string) (int, error) {
-	data, err := os.ReadFile(config) // #nosec G304 -- Local sitemap config supplied by the operator.
-	if err != nil {
-		return 0, err
+func sitemapSiteURL() (string, error) {
+	const key = "VITE_SITE_URL"
+	if address, ok := os.LookupEnv(key); ok {
+		return address, nil
 	}
 
-	var site struct {
-		URL string `json:"siteUrl"`
-	}
-	if err := json.Unmarshal(data, &site); err != nil {
-		return 0, err
+	directory := filepath.Dir(projectFile("apps/web/.env"))
+	for _, name := range []string{".env.production.local", ".env.production", ".env.local", ".env"} {
+		values, err := godotenv.Read(filepath.Join(directory, name))
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+
+		if err != nil {
+			return "", fmt.Errorf("read %s: %w", name, err)
+		}
+
+		if address, ok := values[key]; ok {
+			return address, nil
+		}
 	}
 
-	base, err := url.Parse(site.URL)
+	return "", errors.New(key + " is required")
+}
+
+func writeSitemap(symbols []string, address, output string) (int, error) {
+	base, err := url.Parse(address)
 	if err != nil || base.Host == "" || (base.Scheme != "https" && base.Scheme != "http") ||
 		base.RawQuery != "" || base.Fragment != "" || base.User != nil {
-		return 0, errors.New("siteUrl must be an absolute HTTP or HTTPS URL")
+		return 0, errors.New("site URL must be an absolute HTTP or HTTPS URL")
 	}
 
 	document := sitemap{Namespace: "http://www.sitemaps.org/schemas/sitemap/0.9"}

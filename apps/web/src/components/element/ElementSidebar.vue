@@ -8,7 +8,7 @@ import { COLLECTION_COLOR, RADIOACTIVE_COLOR, WEAK_RADIOACTIVE_COLOR } from '../
 import { useElementDetail } from '../../composables/useElementDetail';
 import { getElementImageUrl, getGridStructureImageUrlByNum, hasElementImage } from '../../utils/element/assets';
 import { getElementRouteSymbol, isElementRadioactive, isElementWeaklyRadioactive } from '../../utils/element/lookup';
-import { siteTitle, siteUrl } from '../../data/siteConfig';
+import { siteTitle, siteUrl } from '../../config/site';
 import { formatCollectionSampleLabel } from '../../utils/collection/labels';
 import { resolveLocalizedLabel } from '../../utils/localizedLabel';
 import { buildElementSections, isSectionEmpty, parseOxidationStates } from '../../utils/element/detailSections';

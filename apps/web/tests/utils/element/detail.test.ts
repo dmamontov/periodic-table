@@ -12,7 +12,7 @@ const DETAILS: Record<string, StoredElementDetail> = {
   He: {}, // present, but every optional field absent
 };
 
-vi.mock('../../../src/data', () => ({
+vi.mock('../../../src/catalog/elements', () => ({
   storedElementDetails: DETAILS,
 }));
 

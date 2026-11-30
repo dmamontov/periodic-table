@@ -37,7 +37,7 @@ const COL9_ROW1 = el(1, 9);
 const ELEMENTS = [A, B, C, D, E, G, FBLOCK, MAIN_FOR_SINGLE_ROW, COL5_ROW2, COL5_ROW1, COL5_ROW3, COL9_ROW1];
 const MAIN_ELEMENTS = [COL5_ROW2, COL5_ROW1, COL5_ROW3, COL9_ROW1];
 
-vi.mock('../../../src/data', () => ({
+vi.mock('../../../src/catalog/elements', () => ({
   elements: ELEMENTS,
   mainElements: MAIN_ELEMENTS,
 }));

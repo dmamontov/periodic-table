@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import { IDBFactory } from 'fake-indexeddb';
 import 'fake-indexeddb/auto';
-import { GetCatalogSnapshotResponseSchema, type GetCatalogSnapshotResponse } from '../../src/gen/catalog/v1/catalog_pb';
+import {
+  GetCatalogSnapshotResponseSchema,
+  MediaKind,
+  type GetCatalogSnapshotResponse,
+} from '../../src/gen/catalog/v1/catalog_pb';
 import { fetchCatalog, MEDIA_CACHE, readOfflineCatalog, synchronizeCatalog } from '../../src/catalog/offline';
 
 const network = vi.hoisted(() => ({
@@ -19,6 +23,7 @@ vi.mock('../../src/catalog/network', () => ({
 
 function image(content: string) {
   return {
+    kind: MediaKind.ELEMENT_IMAGE,
     sha256: createHash('sha256').update(content).digest('hex'),
     logicalId: content,
     size: content.length,
@@ -66,6 +71,17 @@ describe('offline catalog synchronization', () => {
     await synchronizeCatalog();
     expect(network.downloadMedia).toHaveBeenCalledExactlyOnceWith('/media/' + sample.sha256);
     expect(await readOfflineCatalog()).toEqual(first);
+  });
+
+  it('uses packaged images instead of downloading grids from an older catalog', async () => {
+    const grid = { ...image('legacy grid'), kind: MediaKind.CRYSTAL_GRID };
+    const old = snapshot('legacy', [grid]);
+    network.getCatalogVersion.mockResolvedValue({ version: old.version });
+
+    await synchronizeCatalog(old);
+
+    expect(network.downloadMedia).not.toHaveBeenCalled();
+    expect(await readOfflineCatalog()).toEqual(old);
   });
 
   it('serializes sync across tabs when Web Locks are available', async () => {

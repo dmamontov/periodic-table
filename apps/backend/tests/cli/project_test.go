@@ -8,14 +8,6 @@ import (
 	"testing"
 )
 
-func writeTestFile(t *testing.T, path, body string) {
-	t.Helper()
-
-	if err := os.WriteFile(path, []byte(body), 0600); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func bytesAt(t *testing.T, path string) []byte {
 	t.Helper()
 
@@ -29,13 +21,12 @@ func bytesAt(t *testing.T, path string) []byte {
 
 func TestSitemapMatchesRoutes(t *testing.T) {
 	dir := t.TempDir()
-	config := filepath.Join(dir, "site.json")
 	dest := filepath.Join(dir, "sitemap.xml")
 
-	writeTestFile(t, config, `{"siteUrl":"https://example.test/subpath/"}`)
+	t.Setenv("VITE_SITE_URL", "https://example.test/subpath/")
 
 	run := func() error {
-		return runCommand(t.Context(), nil, io.Discard, "sitemap", "--site-config", config, "--output", dest)
+		return runCommand(t.Context(), nil, io.Discard, "sitemap", "--output", dest)
 	}
 	if err := run(); err != nil {
 		t.Fatal(err)
@@ -52,7 +43,7 @@ func TestSitemapMatchesRoutes(t *testing.T) {
 		}
 	}
 
-	writeTestFile(t, config, `{"siteUrl":"javascript:bad"}`)
+	t.Setenv("VITE_SITE_URL", "javascript:bad")
 
 	if err := run(); err == nil {
 		t.Fatal("accepted an invalid site URL")

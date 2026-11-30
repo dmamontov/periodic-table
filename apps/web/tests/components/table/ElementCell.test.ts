@@ -10,7 +10,7 @@ import { localeMessages } from '../../../src/locales';
 // `storedElementDetails` eagerly at module load time to precompute its datasets.
 // vi.mock is hoisted above imports, so the fixture must be loaded via a dynamic import inside the factory
 // rather than a top-level import binding (which would still be in its TDZ when the factory runs).
-vi.mock('../../../src/data', async () => {
+vi.mock('../../../src/catalog/elements', async () => {
   const { MOCK_ELEMENTS: elements } = await import('../../helpers/elementFixtures');
   return {
     getCellBorderRadius: () => '4px 4px 0 0',

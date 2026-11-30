@@ -5,7 +5,7 @@ import type { Element } from '../../src/types/element/element';
 import type { LocaleMessages } from '../../src/locales/types';
 import { withSetup } from '../helpers/withSetup';
 
-vi.mock('../../src/data/siteConfig', () => ({
+vi.mock('../../src/config/site', () => ({
   siteTitle: 'Periodic Table',
   siteUrl: 'https://periodic.example',
 }));

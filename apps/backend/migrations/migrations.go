@@ -18,7 +18,7 @@ var scripts embed.FS
 
 const ReferenceMediaDir = "migrations/000002"
 
-const ReferenceVersion = "412b7de5814f717957c506af3532affd95e16f0955bd06ef705f78342c7ca491"
+const ReferenceVersion = "34215cb0a9e36a789639a920635cffe2de35900cff6e349b2829f73ef8a3c8c5"
 
 func Schema() ([]byte, error) {
 	schema, err := scripts.ReadFile("000001_create_catalog.up.sql")

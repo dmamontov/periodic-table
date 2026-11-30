@@ -5,7 +5,7 @@ import { createTestRouter } from '../../helpers/testRouter';
 
 // vi.mock is hoisted above imports, so the fixture must be loaded via a dynamic import inside the factory
 // rather than a top-level import binding (which would still be in its TDZ when the factory runs).
-vi.mock('../../../src/data', async () => {
+vi.mock('../../../src/catalog/elements', async () => {
   const { MOCK_ELEMENTS } = await import('../../helpers/elementFixtures');
   return {
     elements: MOCK_ELEMENTS,

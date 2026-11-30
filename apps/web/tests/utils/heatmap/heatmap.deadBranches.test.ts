@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Element } from '../../../src/types/element/element';
 import type { StoredElementDetail } from '../../../src/types/element/detail';
 import type { DecayModeKey } from '../../../src/locales/types';
-import type * as DataModule from '../../../src/data';
+import type * as DataModule from '../../../src/catalog/elements';
 
 function makeElement(number: number, symbol: string, mass: string): Element {
   return {
@@ -62,7 +62,7 @@ const MOCK_DETAILS: Record<string, StoredElementDetail> = {
   },
 };
 
-vi.mock('../../../src/data', async (importOriginal) => {
+vi.mock('../../../src/catalog/elements', async (importOriginal) => {
   const actual = await importOriginal<typeof DataModule>();
   return {
     ...actual,

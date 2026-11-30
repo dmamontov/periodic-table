@@ -60,7 +60,6 @@ type referenceMediaType struct {
 var referenceMediaTypes = map[catalogv1.MediaKind]referenceMediaType{
 	catalogv1.MediaKind_MEDIA_KIND_ELEMENT_IMAGE:    {"element-images", ".jpg", "image/jpeg"},
 	catalogv1.MediaKind_MEDIA_KIND_OPTICAL_SPECTRUM: {"element-spectra", ".webp", "image/webp"},
-	catalogv1.MediaKind_MEDIA_KIND_CRYSTAL_GRID:     {"grid-structures", ".gif", "image/gif"},
 }
 
 // ReadReferenceObjects verifies the public files against the migrated snapshot before uploading.
@@ -78,7 +77,7 @@ func ReadReferenceObjects(path string, media []*catalogv1.Media) (map[string][]b
 			return nil, errors.New("invalid public reference media manifest")
 		}
 
-		if err := validateReferenceMediaID(medium.Kind, medium.LogicalId); err != nil {
+		if err := validateReferenceMediaID(medium.LogicalId); err != nil {
 			return nil, err
 		}
 
@@ -100,10 +99,9 @@ func ReadReferenceObjects(path string, media []*catalogv1.Media) (map[string][]b
 	return objects, nil
 }
 
-func validateReferenceMediaID(kind catalogv1.MediaKind, id string) error {
+func validateReferenceMediaID(id string) error {
 	number, err := strconv.Atoi(id)
-	if err != nil || strconv.Itoa(number) != id || number < 1 || number > 118 ||
-		(kind == catalogv1.MediaKind_MEDIA_KIND_CRYSTAL_GRID && number > 12) {
+	if err != nil || strconv.Itoa(number) != id || number < 1 || number > 118 {
 		return errors.New("invalid numeric media id")
 	}
 

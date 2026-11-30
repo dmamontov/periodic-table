@@ -111,7 +111,9 @@ The CLI checks the XML and its checksum in MinIO before saving the new catalog v
 
 ## Deploy on one Linux server
 
-Use a Linux server with Docker Engine, the Compose 2.23.1+ plugin, a domain and a separate mounted disk. Follow the sample with a reverse proxy on the same host. Point the domain at the server and allow inbound TCP 80 and 443. Set the canonical URL in `apps/web/src/data/site-url.json` in your fork before building. It controls the sitemap and sharing metadata. Install the host proxy before adding the site block below. [Docker Compose in production](https://docs.docker.com/compose/how-tos/production/)
+Use a Linux server with Docker Engine, the Compose 2.23.1+ plugin, a domain and a separate mounted disk. Follow the sample with a reverse proxy on the same host. Point the domain at the server and allow inbound TCP 80 and 443. Set `VITE_SITE_URL` in the Compose environment before building. The sitemap, crawler instructions and sharing metadata use the same URL. Install the host proxy before adding the site block below. [Docker Compose in production](https://docs.docker.com/compose/how-tos/production/)
+
+Set the public defaults in `apps/web/.env`. Override them in `apps/web/.env.local` for a local Vite build or in the Compose environment file when building the image. Set `VITE_SITE_TITLE_EN`, `VITE_SITE_TITLE_RU` and `VITE_SITE_TITLE_ZH` for the localized site title. Use `VITE_COLLECTION_NAME_EN`, `VITE_COLLECTION_NAME_RU` and `VITE_COLLECTION_NAME_ZH` for the collection name. Rebuild the web image after changing these public values. Keep credentials out of `VITE_*`. [Vite environment variables](https://vite.dev/guide/env-and-mode.html)
 
 ### Prepare the data disk and credentials
 
@@ -145,7 +147,7 @@ Edit `/etc/periodic/compose.env` to match your host.
 ```dotenv
 CATALOG_DATA_DIR=/srv/data/periodic-table
 CATALOG_SECRETS_DIR=/etc/periodic/secrets
-CATALOG_IMAGE_TAG=v1.0.3
+CATALOG_IMAGE_TAG=v1.0.4
 WEB_PORT=3003
 ```
 
@@ -199,6 +201,8 @@ Use a disposable database to test `migrate down`. Each SQL migration has a paire
 ## Move the S3 bucket
 
 Keep the public asset files in the [reference migration directory](../apps/backend/migrations/000002/media). The [paired SQL data migration](../apps/backend/migrations/000002_seed_public_catalog.up.sql) records their hashes, sizes and content types. `migrate up` writes the files to immutable `catalog/<sha256>` keys with conditional uploads, then reads them back to check their hashes. An interrupted run can reuse the files it already uploaded. SQL downgrades leave the S3 objects available to other versions. [S3 conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) · [S3 upload checksums](https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity-upload.html)
+
+Crystal-grid animations ship with the frontend and Workbox precaches them for offline browsing.
 
 Configure private rclone remotes named `catalog-old` and `catalog-new` for the two MinIO instances. Run `s3-init` on the destination stack to create the bucket. Use the configured bucket name in the commands below. You can make the first copy while serving traffic. Pause collection and wishlist edits for the final copy and verification.
 

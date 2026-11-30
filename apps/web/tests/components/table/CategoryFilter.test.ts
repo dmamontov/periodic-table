@@ -3,7 +3,7 @@ import CategoryFilter from '../../../src/components/table/CategoryFilter.vue';
 import { mountComponent } from '../../helpers/mountComponent';
 
 // Use fixed categories for the filter and an empty element list for the locale provider.
-vi.mock('../../../src/data', () => ({
+vi.mock('../../../src/catalog/elements', () => ({
   elements: [],
   allCategories: [
     { id: 'alkali', color: '#ff0000' },

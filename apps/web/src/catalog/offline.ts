@@ -2,6 +2,7 @@ import { fromBinary, toBinary } from '@bufbuild/protobuf';
 import { openDB, type DBSchema } from 'idb';
 import {
   GetCatalogSnapshotResponseSchema,
+  MediaKind,
   type GetCatalogSnapshotResponse,
   type Media,
 } from '../gen/catalog/v1/catalog_pb';
@@ -62,7 +63,8 @@ async function downloadVerified(cache: Cache, file: Media): Promise<void> {
 
 async function complete(snapshot: GetCatalogSnapshotResponse): Promise<void> {
   const cache = await caches.open(MEDIA_CACHE);
-  const unique = [...new Map(snapshot.media.map((file) => [file.sha256, file])).values()];
+  const publishedMedia = snapshot.media.filter((file) => file.kind !== MediaKind.CRYSTAL_GRID);
+  const unique = [...new Map(publishedMedia.map((file) => [file.sha256, file])).values()];
   for (let index = 0; index < unique.length; index += 6) {
     await Promise.all(unique.slice(index, index + 6).map((file) => downloadVerified(cache, file)));
   }

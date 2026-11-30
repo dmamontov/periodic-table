@@ -9,7 +9,7 @@ import {
   resolveCollectionLabel,
   resolvePhysicalStateLabel,
 } from '../../utils/collection/labels';
-import { elements, wishlist } from '../../data';
+import { elements, wishlist } from '../../catalog/elements';
 import { getElementRouteSymbol } from '../../utils/element/lookup';
 import { formatSpectrumOriginHtml } from '../../utils/element/isotopes';
 import type { Element } from '../../types/element/element';

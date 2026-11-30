@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { Element } from '../../types/element/element';
-import { actinides, allCategories, fBlockElements, lanthanides, mainElements } from '../../data';
+import { actinides, allCategories, fBlockElements, lanthanides, mainElements } from '../../catalog/elements';
 import { getElementBySymbol, getElementRouteSymbol } from '../../utils/element/lookup';
 import { getElementPeriod, getTopRowByCol, isColumnHead } from '../../utils/element/layout';
 import {

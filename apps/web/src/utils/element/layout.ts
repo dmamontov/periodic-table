@@ -1,5 +1,5 @@
 import type { Element } from '../../types/element/element';
-import { elements, mainElements } from '../../data';
+import { elements, mainElements } from '../../catalog/elements';
 
 export function getTopRowByCol(): Map<number, number> {
   const map = new Map<number, number>();

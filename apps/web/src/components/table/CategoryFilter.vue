@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { allCategories } from '../../data';
+import { allCategories } from '../../catalog/elements';
 import type { CategoryId } from '../../types/element/category';
 import { useLocale } from '../../locales';
 import { COLLECTION_COLOR } from '../../theme/colors';

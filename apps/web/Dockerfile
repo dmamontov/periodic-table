@@ -4,8 +4,9 @@ WORKDIR /src
 COPY apps/backend/go.mod apps/backend/go.sum ./
 RUN go mod download
 COPY apps/backend .
-COPY apps/web/src/data/site-url.json /site-url.json
-RUN go run ./cmd/periodic sitemap --site-config /site-url.json --output /sitemap.xml
+COPY apps/web/.env ./apps/web/.env
+ARG VITE_SITE_URL
+RUN go run ./cmd/periodic sitemap --output /sitemap.xml
 
 FROM node:22-alpine AS workspace
 ENV PNPM_HOME=/pnpm
@@ -22,6 +23,13 @@ RUN --mount=type=cache,id=periodic-table-pnpm,target=/pnpm/store if [ "$NPM_REGI
 COPY apps/web ./apps/web
 
 FROM workspace AS build
+ARG VITE_SITE_URL
+ARG VITE_SITE_TITLE_EN
+ARG VITE_SITE_TITLE_RU
+ARG VITE_SITE_TITLE_ZH
+ARG VITE_COLLECTION_NAME_EN
+ARG VITE_COLLECTION_NAME_RU
+ARG VITE_COLLECTION_NAME_ZH
 COPY --from=sitemap /sitemap.xml /app/apps/web/public/sitemap.xml
 RUN pnpm --dir apps/web run build
 

@@ -25,9 +25,6 @@ vi.mock('../src/catalog/current', async (importOriginal) => {
       [`${MediaKind.ELEMENT_IMAGE}:26`]: '/media/iron-photo',
       [`${MediaKind.OPTICAL_SPECTRUM}:1`]: '/media/hydrogen-spectrum',
       [`${MediaKind.OPTICAL_SPECTRUM}:26`]: '/media/iron-spectrum',
-      [`${MediaKind.CRYSTAL_GRID}:1`]: '/media/first-grid',
-      [`${MediaKind.CRYSTAL_GRID}:2`]: '/media/second-grid',
-      [`${MediaKind.CRYSTAL_GRID}:5`]: '/media/fifth-grid',
       [`${MediaKind.GAMMA_SPECTRUM}:fixture`]: '/media/test-spectrum',
     },
   };

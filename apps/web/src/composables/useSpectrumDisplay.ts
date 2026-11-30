@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue';
-import { collectionSpectrumFilenames } from '../data';
+import { collectionSpectrumFilenames } from '../catalog/elements';
 import { getCollectionSpectrumXmlHref } from '../utils/collection/spectrumLoader';
 import { useLocale } from '../locales';
 import { resolveLocalizedLabel } from '../utils/localizedLabel';

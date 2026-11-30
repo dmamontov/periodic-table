@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { actinides, lanthanides, mainElements } from '../../data';
+import { actinides, lanthanides, mainElements } from '../../catalog/elements';
 import { useLocale } from '../../locales';
 
 const { selectedNumber } = defineProps<{

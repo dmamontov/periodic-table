@@ -7,7 +7,7 @@ import { mountComponent } from '../../helpers/mountComponent';
 // CollectionGammaSpectrum.vue (statically imported here) eagerly reads getCollectionSpectrum from
 // src/utils/collection/spectrumLoader - mocked out so no test in this file ever touches the real
 // personal collection.
-vi.mock('../../../src/data', () => ({
+vi.mock('../../../src/catalog/elements', () => ({
   storedElementDetails: {},
 }));
 

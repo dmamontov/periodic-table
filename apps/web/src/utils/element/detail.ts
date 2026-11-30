@@ -2,7 +2,7 @@ import type { ElementDetail, ProductionCountryEntry } from '../../types/element/
 import type { DecayModeKey } from '../../locales/types';
 import type { GhsPictogramId } from '../../types/element/ghs';
 import type { RadiacodeIsotopeRef } from '../../types/collection/spectrum';
-import { storedElementDetails } from '../../data';
+import { storedElementDetails } from '../../catalog/elements';
 import { getSymbolByNumber } from './lookup';
 
 export function getElementDetail(number: number): ElementDetail | null {

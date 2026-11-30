@@ -24,6 +24,7 @@ lerna-debug.log*
 .env
 .env.*
 !.env.example
+!/apps/web/.env
 
 # Vite
 *.local

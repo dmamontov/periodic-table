@@ -12,7 +12,6 @@ import (
 	"regexp"
 	"sort"
 	"strconv"
-	"strings"
 
 	catalogv1 "github.com/dmamontov/periodic-table/apps/backend/gen/catalog/v1"
 	"google.golang.org/protobuf/proto"
@@ -162,9 +161,6 @@ func validateElementMedia(item sourceElement, media map[catalogv1.MediaKind]map[
 			HasImage    bool `json:"hasImage"`
 			HasSpectrum bool `json:"hasSpectre"`
 		} `json:"overview"`
-		Grid struct {
-			Code string `json:"structureCode"`
-		} `json:"grid"`
 	}
 	if err := json.Unmarshal(item.Detail, &detail); err != nil {
 		return fmt.Errorf("%s: %w", item.Symbol, err)
@@ -177,13 +173,6 @@ func validateElementMedia(item sourceElement, media map[catalogv1.MediaKind]map[
 
 	if detail.Overview.HasSpectrum && !media[catalogv1.MediaKind_MEDIA_KIND_OPTICAL_SPECTRUM][id] {
 		return fmt.Errorf("%s: missing optical spectrum", item.Symbol)
-	}
-
-	for code := range strings.SplitSeq(detail.Grid.Code, "|") {
-		code = strings.TrimSpace(code)
-		if _, err := strconv.Atoi(code); err == nil && !media[catalogv1.MediaKind_MEDIA_KIND_CRYSTAL_GRID][code] {
-			return fmt.Errorf("%s: missing crystal structure %s", item.Symbol, code)
-		}
 	}
 
 	return nil

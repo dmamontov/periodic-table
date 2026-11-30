@@ -32,10 +32,10 @@ const { H, FE, HE, LA, AC, MAIN_ELEMENTS, F_BLOCK_ELEMENTS, ALL_ELEMENTS } = vi.
 });
 
 // ElementCell/CategoryFilter(via TableFilters)/HeatmapSelector are all eagerly imported by PeriodicTable
-// and touch src/data / src/utils/heatmap / src/utils/element/* at module load time regardless of
+// and touch src/catalog/elements / src/utils/heatmap / src/utils/element/* at module load time regardless of
 // shallow rendering - mocked out with a small synthetic layout so no test here ever touches the real
 // personal collection.
-vi.mock('../../../src/data', () => ({
+vi.mock('../../../src/catalog/elements', () => ({
   allCategories: [
     { id: 'nonmetal', color: '#00ccff' },
     { id: 'transition', color: '#ffcc00' },
@@ -66,7 +66,7 @@ vi.mock('../../../src/utils/element/layout', () => ({
   getCellBorderRadius: () => undefined,
 }));
 
-vi.mock('../../../src/data/siteConfig', () => ({
+vi.mock('../../../src/config/site', () => ({
   siteTitle: 'Test Site',
   siteUrl: 'https://test.example',
 }));

@@ -111,7 +111,9 @@ docker compose -f deploy/local/docker-compose.yml run --rm --no-deps \
 
 ## Развёртывание на Linux-сервере
 
-Понадобятся Docker Engine с Compose 2.23.1+, домен и отдельный смонтированный диск. В примере HTTPS-прокси работает на том же сервере. Направьте домен на сервер и откройте входящие TCP-порты 80 и 443. Перед сборкой задайте адрес своего сайта в `apps/web/src/data/site-url.json` в форке. Он попадёт в sitemap и метаданные для превью ссылок. [Docker Compose в продакшене](https://docs.docker.com/compose/how-tos/production/)
+Понадобятся Docker Engine с Compose 2.23.1+, домен и отдельный смонтированный диск. В примере HTTPS-прокси работает на том же сервере. Направьте домен на сервер и откройте входящие TCP-порты 80 и 443. Перед сборкой задайте `VITE_SITE_URL` в окружении Compose. Этот адрес используется в sitemap, robots.txt и превью ссылок. [Docker Compose в продакшене](https://docs.docker.com/compose/how-tos/production/)
+
+Публичные значения по умолчанию лежат в `apps/web/.env`. Для локальной сборки Vite переопределите их в `apps/web/.env.local`, для сборки образа задайте их в файле окружения Compose. Заголовок сайта задают `VITE_SITE_TITLE_EN`, `VITE_SITE_TITLE_RU` и `VITE_SITE_TITLE_ZH`, название коллекции — `VITE_COLLECTION_NAME_EN`, `VITE_COLLECTION_NAME_RU` и `VITE_COLLECTION_NAME_ZH`. После изменения пересоберите веб-образ. Секреты храните вне `VITE_*`. [Переменные окружения Vite](https://vite.dev/guide/env-and-mode.html)
 
 ### Диск и учётные данные
 
@@ -145,7 +147,7 @@ install -m 0600 deploy/prod/env.example /etc/periodic/compose.env
 ```dotenv
 CATALOG_DATA_DIR=/srv/data/periodic-table
 CATALOG_SECRETS_DIR=/etc/periodic/secrets
-CATALOG_IMAGE_TAG=v1.0.3
+CATALOG_IMAGE_TAG=v1.0.4
 WEB_PORT=3003
 ```
 
@@ -199,6 +201,8 @@ curl --fail --silent --output /dev/null https://table.example.com/
 ## Перенос бакета S3
 
 Публичные файлы лежат в [каталоге миграции справочника](../apps/backend/migrations/000002/media). [SQL-миграция данных](../apps/backend/migrations/000002_seed_public_catalog.up.sql) записывает их хеши, размеры и типы. Команда `migrate up` создаёт ключи `catalog/<sha256>` условной записью, затем считывает объекты и сверяет хеши. После прерывания повторный запуск использует уже загруженные файлы. Откат схемы или версии каталога оставляет объекты в S3, поскольку на них могут ссылаться другие версии. [Условная запись S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) · [Контрольные суммы S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity-upload.html)
+
+Анимации кристаллических решёток входят в сборку фронтенда. Workbox сохраняет их для просмотра офлайн.
 
 Настройте два приватных подключения rclone к экземплярам MinIO с именами `catalog-old` и `catalog-new`. На целевом стеке запустите `s3-init` для создания бакета. Подставьте его имя в команды ниже. Первую копию можно сделать при работающем сайте. Перед последним проходом и проверкой приостановите редактирование коллекции и вишлиста.
 

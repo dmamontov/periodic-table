@@ -1,6 +1,6 @@
 import type { Locale } from '../../locales/types';
 import { localeMessages } from '../../locales';
-import { storedElementDetails } from '../../data';
+import { storedElementDetails } from '../../catalog/elements';
 import type { ElementCollectionDecayParent } from '../../types/collection/collection';
 import { getElementDecayMode } from './detail';
 import { formatElementSymbol } from './formatters';

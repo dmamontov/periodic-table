@@ -6,7 +6,7 @@ import { mountComponent } from '../../helpers/mountComponent';
 // merged in) - mock them with a small synthetic set independent of any real element/collection data.
 // `elements: []` is only here because useLocale() (installed by mountComponent) transitively imports
 // src/utils/element/lookup.ts, which reads `elements` from this same module at import time.
-vi.mock('../../../src/data', () => ({
+vi.mock('../../../src/catalog/elements', () => ({
   elements: [],
   mainElements: [
     { number: 1, row: 1, col: 1, color: '#4caf50' },

@@ -1,5 +1,5 @@
 import type { Element } from '../../types/element/element';
-import { elements } from '../../data';
+import { elements } from '../../catalog/elements';
 
 export function getElementRouteSymbol(symbol: string): string {
   return symbol.toLowerCase();

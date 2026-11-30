@@ -1,6 +1,6 @@
 import type { Locale, LocaleMessages, DecayModeKey } from '../locales/types';
 import { localeMessages } from '../locales';
-import { elements, storedElementDetails } from '../data';
+import { elements, storedElementDetails } from '../catalog/elements';
 import type { StoredElementDetail } from '../types/element/detail';
 import type { HeatmapId, HeatmapGroupId, HeatmapDefinition, HeatmapDataset } from '../types/heatmap';
 import { HEATMAP_ACCENT_COLORS } from '../theme/colors';

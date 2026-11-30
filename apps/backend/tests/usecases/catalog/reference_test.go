@@ -57,10 +57,10 @@ func (r referenceObjects) VerifyContent(context.Context, *catalogv1.Media) error
 func TestPublicMigrationActivatesOnlyAfterVerifyingS3(t *testing.T) {
 	t.Parallel()
 
-	const body = "GIF89a"
+	const body = "public photo fixture"
 
 	medium := &catalogv1.Media{
-		Kind: catalogv1.MediaKind_MEDIA_KIND_CRYSTAL_GRID, LogicalId: "1", ContentType: "image/gif",
+		Kind: catalogv1.MediaKind_MEDIA_KIND_ELEMENT_IMAGE, LogicalId: "1", ContentType: "image/jpeg",
 		Sha256: fmt.Sprintf("%x", sha256.Sum256([]byte(body))), Size: uint32(len(body)),
 	}
 	snapshot := &catalogv1.GetCatalogSnapshotResponse{
@@ -70,7 +70,7 @@ func TestPublicMigrationActivatesOnlyAfterVerifyingS3(t *testing.T) {
 
 	dir := t.TempDir()
 
-	file := filepath.Join(dir, "media", "grid-structures", "1.gif")
+	file := filepath.Join(dir, "media", "element-images", "1.jpg")
 	if err := os.MkdirAll(filepath.Dir(file), 0700); err != nil {
 		t.Fatal(err)
 	}
