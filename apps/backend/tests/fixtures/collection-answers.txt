@@ -1,0 +1,11 @@
+metal
+glassVial
+Synthetic test sample
+
+~123
+
+2000-01-02
+238
+primary
+/fixture/spectrum.xml
+y

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ResultDataFile><ResultDataList><ResultData><EnergySpectrum>
+  <SpectrumName>Browser test fixture</SpectrumName>
+  <NumberOfChannels>64</NumberOfChannels>
+  <EnergyCalibration><Coefficients>
+    <Coefficient>0</Coefficient><Coefficient>3</Coefficient><Coefficient>0</Coefficient>
+  </Coefficients></EnergyCalibration>
+  <MeasurementTime>60</MeasurementTime>
+  <Spectrum><DataPoint>1</DataPoint><DataPoint>2</DataPoint><DataPoint>3</DataPoint><DataPoint>4</DataPoint><DataPoint>5</DataPoint><DataPoint>6</DataPoint><DataPoint>7</DataPoint><DataPoint>8</DataPoint><DataPoint>9</DataPoint><DataPoint>10</DataPoint><DataPoint>11</DataPoint><DataPoint>1</DataPoint><DataPoint>2</DataPoint><DataPoint>3</DataPoint><DataPoint>4</DataPoint><DataPoint>5</DataPoint><DataPoint>6</DataPoint><DataPoint>7</DataPoint><DataPoint>8</DataPoint><DataPoint>9</DataPoint><DataPoint>10</DataPoint><DataPoint>11</DataPoint><DataPoint>1</DataPoint><DataPoint>2</DataPoint><DataPoint>3</DataPoint><DataPoint>4</DataPoint><DataPoint>5</DataPoint><DataPoint>6</DataPoint><DataPoint>7</DataPoint><DataPoint>8</DataPoint><DataPoint>9</DataPoint><DataPoint>10</DataPoint><DataPoint>11</DataPoint><DataPoint>1</DataPoint><DataPoint>2</DataPoint><DataPoint>3</DataPoint><DataPoint>4</DataPoint><DataPoint>5</DataPoint><DataPoint>6</DataPoint><DataPoint>7</DataPoint><DataPoint>8</DataPoint><DataPoint>9</DataPoint><DataPoint>10</DataPoint><DataPoint>11</DataPoint><DataPoint>1</DataPoint><DataPoint>2</DataPoint><DataPoint>3</DataPoint><DataPoint>4</DataPoint><DataPoint>5</DataPoint><DataPoint>6</DataPoint><DataPoint>7</DataPoint><DataPoint>8</DataPoint><DataPoint>9</DataPoint><DataPoint>10</DataPoint><DataPoint>11</DataPoint><DataPoint>1</DataPoint><DataPoint>2</DataPoint><DataPoint>3</DataPoint><DataPoint>4</DataPoint><DataPoint>5</DataPoint><DataPoint>6</DataPoint><DataPoint>7</DataPoint><DataPoint>8</DataPoint><DataPoint>9</DataPoint></Spectrum>
+</EnergySpectrum></ResultData></ResultDataList></ResultDataFile>

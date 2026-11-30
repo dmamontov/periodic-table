@@ -64,27 +64,25 @@ make lint-sql
 (cd proto && buf lint && buf generate)
 ```
 
-### Test PostgreSQL, S3 and the browser together
-
-The end-to-end test briefly publishes a **synthetic** collection and rolls back to the public reference version. Use a disposable Compose project and leave other stacks running. Install Playwright outside the checkout. On Linux install the Chromium system dependencies with `playwright install --with-deps chromium` as CI does.
+### Test the catalog in Docker Compose
 
 ```sh
-browser_tools=$(mktemp -d)
-npm install --prefix "$browser_tools" --no-save playwright@1.56.1
-"$browser_tools/node_modules/.bin/playwright" install chromium
-
-export COMPOSE_PROJECT_NAME=periodic-browser-test WEB_PORT=3303
-export SITE_URL=http://localhost:3303
-export PLAYWRIGHT_MODULE="$browser_tools/node_modules/playwright"
-
-sh tests/e2e/catalog-compose-test.sh --fresh
-docker compose -f deploy/local/docker-compose.yml down --volumes
-unset COMPOSE_PROJECT_NAME WEB_PORT SITE_URL PLAYWRIGHT_MODULE
+make test-catalog-compose
 ```
 
-With Playwright installed, `PLAYWRIGHT_MODULE="$browser_tools/node_modules/playwright" make test-e2e` runs the same test and cleans up its Compose project. Set `TEST_WEB_PORT` if port 13003 is in use.
+The Go suite in `apps/backend/tests/integration` checks SQL upgrades and downgrades, activation after a failed S3 upload, collection and wishlist edits, and gRPC-Web routes and rate limits through nginx. It uses port 13004.
 
-The fresh test runs SQL with the catalog inactive, simulates an unavailable S3 endpoint, then retries bootstrap. It saves and edits a collection sample and a wishlist candidate, tests a cancelled edit and an unavailable S3 endpoint, then checks gRPC-Web, offline routes, original XML and API limits. For a manual check, visit the built site in a fresh browser profile. In DevTools, find the POST requests to `/api/catalog/version` and `/api/catalog/snapshot`. Check that the responses have content type `application/grpc-web+proto`. In the console, wait until `document.documentElement.dataset.offline` returns `"ready"`. Switch DevTools to Offline, then open `/element/fe` and check its photo. On a test catalog with a measurement, open `/collection`, render the chart and download its original XML. [CI workflow](../.github/workflows/ci.yml)
+### Test the browser and offline mode
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --dir apps/web exec playwright install chromium
+make test-e2e
+```
+
+The Playwright suite in `apps/web/e2e` downloads the catalog in Chromium, disables the network, and checks direct navigation, images, the spectrum chart, and the original XML download. It uses port 13003. CI installs Chromium with `--with-deps` and uploads the trace and Compose logs on failure. To view a local trace, run `pnpm --dir apps/web exec playwright show-trace test-results/<test-directory>/trace.zip`. [CI workflow](../.github/workflows/ci.yml)
+
+Each suite creates and removes its own Compose project and volumes. Both use the same synthetic sample and spectrum. Set `TEST_WEB_PORT` when the default port is occupied.
 
 ## Keep collection data outside Git
 
@@ -147,7 +145,7 @@ Edit `/etc/periodic/compose.env` to match your host.
 ```dotenv
 CATALOG_DATA_DIR=/srv/data/periodic-table
 CATALOG_SECRETS_DIR=/etc/periodic/secrets
-CATALOG_IMAGE_TAG=v1.0.6
+CATALOG_IMAGE_TAG=v1.0.7
 WEB_PORT=3003
 ```
 

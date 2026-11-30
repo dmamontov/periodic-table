@@ -62,27 +62,25 @@ make lint-sql
 (cd proto && buf lint && buf generate)
 ```
 
-### 端到端测试 PostgreSQL、S3 和浏览器
-
-测试脚本会短暂发布一个**合成**收藏，然后切回公开参考版本。请使用独立的临时 Compose 项目，避免影响其他环境。在仓库外安装 Playwright。Linux 上可与 CI 一样，通过 `playwright install --with-deps chromium` 安装 Chromium 的系统依赖。
+### 在 Docker Compose 中测试目录
 
 ```sh
-browser_tools=$(mktemp -d)
-npm install --prefix "$browser_tools" --no-save playwright@1.56.1
-"$browser_tools/node_modules/.bin/playwright" install chromium
-
-export COMPOSE_PROJECT_NAME=periodic-browser-test WEB_PORT=3303
-export SITE_URL=http://localhost:3303
-export PLAYWRIGHT_MODULE="$browser_tools/node_modules/playwright"
-
-sh tests/e2e/catalog-compose-test.sh --fresh
-docker compose -f deploy/local/docker-compose.yml down --volumes
-unset COMPOSE_PROJECT_NAME WEB_PORT SITE_URL PLAYWRIGHT_MODULE
+make test-catalog-compose
 ```
 
-安装 Playwright 后，`PLAYWRIGHT_MODULE="$browser_tools/node_modules/playwright" make test-e2e` 会运行相同的测试并清理临时项目。如果端口 13003 被占用，请设置 `TEST_WEB_PORT`。
+`apps/backend/tests/integration` 中的 Go 测试检查 SQL 升级和回滚、S3 上传失败后的目录激活、收藏和愿望清单的编辑，以及 nginx 上的 gRPC-Web 路由和限流。默认端口为 13004。
 
-脚本先在目录激活前执行 SQL 迁移，再模拟 S3 端点不可用的情况并重试初始化。后续步骤验证收藏记录和愿望清单的新增与编辑、取消保存、S3 故障、gRPC-Web、离线路由、原始 XML 和 API 限流。手动测试时，用全新的浏览器配置访问构建后的站点。在开发者工具中找到发往 `/api/catalog/version` 和 `/api/catalog/snapshot` 的 POST 请求，确认响应类型为 `application/grpc-web+proto`。等到 `document.documentElement.dataset.offline` 返回 `"ready"`，切换到 Offline，再访问 `/element/fe` 检查照片。若测试目录包含测量记录，再打开 `/collection`，检查图表并下载原始 XML。[CI 工作流](../.github/workflows/ci.yml)
+### 测试浏览器和离线模式
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --dir apps/web exec playwright install chromium
+make test-e2e
+```
+
+`apps/web/e2e` 中的 Playwright 测试在 Chromium 中下载目录，断开网络后检查直接访问页面、加载图片、绘制能谱和下载原始 XML。默认端口为 13003。CI 使用 `--with-deps` 安装 Chromium，测试失败时上传跟踪记录和 Compose 日志。查看本地跟踪记录时，运行 `pnpm --dir apps/web exec playwright show-trace test-results/<test-directory>/trace.zip`。 [CI 配置](../.github/workflows/ci.yml)
+
+两组测试分别创建并清理自己的 Compose 项目和数据卷，共用合成样本和能谱。默认端口被占用时，请设置 `TEST_WEB_PORT`。
 
 ## 在 Git 仓库外保存收藏数据
 
@@ -145,7 +143,7 @@ install -m 0600 deploy/prod/env.example /etc/periodic/compose.env
 ```dotenv
 CATALOG_DATA_DIR=/srv/data/periodic-table
 CATALOG_SECRETS_DIR=/etc/periodic/secrets
-CATALOG_IMAGE_TAG=v1.0.6
+CATALOG_IMAGE_TAG=v1.0.7
 WEB_PORT=3003
 ```
 

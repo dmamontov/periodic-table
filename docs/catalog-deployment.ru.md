@@ -64,27 +64,25 @@ make lint-sql
 (cd proto && buf lint && buf generate)
 ```
 
-### Сквозной тест PostgreSQL, S3 и браузера
-
-Скрипт публикует **синтетическую** коллекцию и возвращает публичную версию справочника. Используйте отдельный временный проект Compose, чтобы не менять рабочие стенды. Установите Playwright за пределами репозитория. В Linux добавьте системные зависимости Chromium через `playwright install --with-deps chromium`, как в CI.
+### Проверка каталога в Docker Compose
 
 ```sh
-browser_tools=$(mktemp -d)
-npm install --prefix "$browser_tools" --no-save playwright@1.56.1
-"$browser_tools/node_modules/.bin/playwright" install chromium
-
-export COMPOSE_PROJECT_NAME=periodic-browser-test WEB_PORT=3303
-export SITE_URL=http://localhost:3303
-export PLAYWRIGHT_MODULE="$browser_tools/node_modules/playwright"
-
-sh tests/e2e/catalog-compose-test.sh --fresh
-docker compose -f deploy/local/docker-compose.yml down --volumes
-unset COMPOSE_PROJECT_NAME WEB_PORT SITE_URL PLAYWRIGHT_MODULE
+make test-catalog-compose
 ```
 
-После установки Playwright команда `PLAYWRIGHT_MODULE="$browser_tools/node_modules/playwright" make test-e2e` запускает тот же тест и удаляет его временный проект. Если порт 13003 занят, задайте `TEST_WEB_PORT`.
+Go-тесты в `apps/backend/tests/integration` проверяют применение и откат SQL-миграций, активацию после сбоя загрузки в S3, правки коллекции и вишлиста, маршруты gRPC-Web и лимиты nginx. Порт по умолчанию — 13004.
 
-Скрипт запускает миграции при неактивном каталоге, проверяет отказ при недоступном S3 и успешный повтор инициализации. Дальше он сохраняет и редактирует образец коллекции и запись вишлиста, проверяет отмену и сбой S3, затем тестирует gRPC-Web, офлайн-маршруты, исходный XML и лимиты API. Для ручной проверки откройте собранный сайт в новом профиле браузера. В DevTools найдите POST-запросы к `/api/catalog/version` и `/api/catalog/snapshot`. Проверьте, что у ответов тип `application/grpc-web+proto`. Дождитесь, пока `document.documentElement.dataset.offline` вернёт `"ready"`. Включите Offline в DevTools, откройте `/element/fe` и проверьте фото. На тестовом каталоге с замером откройте `/collection`, проверьте график и скачайте исходный XML. [Workflow CI](../.github/workflows/ci.yml)
+### Браузерный тест и офлайн-режим
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --dir apps/web exec playwright install chromium
+make test-e2e
+```
+
+Тест Playwright в `apps/web/e2e` загружает каталог в Chromium, отключает сеть и проверяет открытие страниц по прямой ссылке, изображения, график спектра и скачивание исходного XML. Порт по умолчанию — 13003. CI устанавливает Chromium с флагом `--with-deps` и при сбое загружает трассировку и логи Compose. Для просмотра локальной трассировки запустите `pnpm --dir apps/web exec playwright show-trace test-results/<test-directory>/trace.zip`. [CI workflow](../.github/workflows/ci.yml)
+
+Каждый набор создаёт свой проект Compose и удаляет его вместе с томами. Оба используют синтетический образец и спектр. Если порт занят, задайте `TEST_WEB_PORT`.
 
 ## Данные коллекции вне Git
 
@@ -147,7 +145,7 @@ install -m 0600 deploy/prod/env.example /etc/periodic/compose.env
 ```dotenv
 CATALOG_DATA_DIR=/srv/data/periodic-table
 CATALOG_SECRETS_DIR=/etc/periodic/secrets
-CATALOG_IMAGE_TAG=v1.0.6
+CATALOG_IMAGE_TAG=v1.0.7
 WEB_PORT=3003
 ```
 

@@ -40,6 +40,7 @@ jobs:
       - uses: golangci/golangci-lint-action@v9
         with:
           version: v2.13.0
+          args: --build-tags catalog_integration
           working-directory: apps/backend
         env:
           GOWORK: "off"
@@ -66,15 +67,31 @@ jobs:
             buf breaking proto --against '.git#branch=origin/main,subdir=proto'
           fi
 
+  catalog-compose:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/backend/go.mod
+          cache-dependency-path: apps/backend/go.sum
+      - run: make test-catalog-compose
+
   browser:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --prefix "$RUNNER_TEMP/catalog-browser" --no-save playwright@1.56.1
-      - run: '"$RUNNER_TEMP/catalog-browser/node_modules/.bin/playwright" install --with-deps chromium'
-      - run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/catalog-browser/node_modules/playwright" sh tests/e2e/catalog-compose-test.sh --fresh
-      - if: failure()
-        run: docker compose -f deploy/local/docker-compose.yml logs --no-color
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir apps/web exec playwright install --with-deps chromium
+      - run: make test-e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-results
+          path: apps/web/test-results
+          if-no-files-found: ignore

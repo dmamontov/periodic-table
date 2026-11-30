@@ -47,6 +47,7 @@ deploy/
 reports
 research_notes
 **/coverage
+apps/web/test-results
 tmp
 .claude
 *.md

@@ -37,7 +37,8 @@ make local-up
 | `make check` | 运行类型检查、代码检查、前端覆盖率、Go 竞态测试和 vet |
 | `make lint-go` | 运行与 CI 相同的 Go 检查 |
 | `make lint-sql` | 用 Squawk 检查 PostgreSQL 迁移 |
-| `make test-e2e` | 在临时环境中测试 SQL、S3、gRPC-Web 和离线使用 |
+| `make test-catalog-compose` | 在 Compose 中测试目录、PostgreSQL、MinIO 和 nginx |
+| `make test-e2e` | 在 Chromium 中测试 gRPC-Web 和离线模式 |
 | `make build` | 构建前端并编译 Go CLI |
 
 ## 文档

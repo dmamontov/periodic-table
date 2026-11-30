@@ -4,15 +4,14 @@ SHELL := /bin/sh
 LOCAL_COMPOSE := docker compose -f deploy/local/docker-compose.yml
 PROD_ENV ?= /etc/periodic/compose.env
 PROD_COMPOSE := docker compose --env-file "$(PROD_ENV)" -f deploy/prod/docker-compose.yml
-TEST_WEB_PORT ?= 13003
 
-.PHONY: help local-up local-down local-ps local-logs build test check test-e2e lint-go lint-sql \
+.PHONY: help local-up local-down local-ps local-logs build test check test-e2e test-catalog-compose lint-go lint-sql \
 	prod-config prod-build prod-up prod-ps prod-logs
 
 help:
 	@printf '%s\n' \
 		'Local    make local-up | local-down | local-ps | local-logs' \
-		'Checks   make build | test | check | test-e2e' \
+		'Checks   make build | test | check | test-catalog-compose | test-e2e' \
 		'Lint     make lint-go | lint-sql' \
 		'Server   make prod-config | prod-build | prod-up | prod-ps | prod-logs' \
 		'         Set PROD_ENV to select the server Compose environment file.'
@@ -42,17 +41,16 @@ check:
 	cd apps/backend && go test -race -coverpkg=./internal/...,./migrations ./tests/... && go vet ./...
 
 lint-go:
-	cd apps/backend && GOWORK=off golangci-lint run
+	cd apps/backend && GOWORK=off golangci-lint run --build-tags catalog_integration
 
 lint-sql:
 	squawk --config apps/backend/migrations/.squawk.toml 'apps/backend/migrations/*.sql'
 
+test-catalog-compose:
+	cd apps/backend && go test -count=1 -timeout=15m -tags=catalog_integration -v ./tests/integration
+
 test-e2e:
-	@set -eu; \
-	project="periodic-e2e-$$(date +%s)-$$$$"; \
-	trap '$(LOCAL_COMPOSE) -p "$$project" down --volumes --rmi local' EXIT; \
-	COMPOSE_PROJECT_NAME="$$project" WEB_PORT="$(TEST_WEB_PORT)" \
-		SITE_URL="http://localhost:$(TEST_WEB_PORT)" sh tests/e2e/catalog-compose-test.sh --fresh
+	pnpm --dir apps/web run test:e2e
 
 prod-config:
 	$(PROD_COMPOSE) config --quiet

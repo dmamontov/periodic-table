@@ -37,7 +37,8 @@ make local-up
 | `make check` | Проверить типы, линтинг и покрытие фронтенда, выполнить Go race-тесты и vet |
 | `make lint-go` | Запустить Go-линтер, который использует CI |
 | `make lint-sql` | Проверить миграции PostgreSQL с помощью Squawk |
-| `make test-e2e` | Проверить SQL, S3, gRPC-Web и офлайн во временном стеке |
+| `make test-catalog-compose` | Проверить каталог, PostgreSQL, MinIO и nginx в Compose |
+| `make test-e2e` | Проверить gRPC-Web и офлайн-режим в Chromium |
 | `make build` | Собрать фронтенд и скомпилировать Go CLI |
 
 ## Документация

@@ -37,7 +37,8 @@ Install Node.js, pnpm and Go to run the build and local checks. See the [prerequ
 | `make check` | Run type checks, lint, frontend coverage, Go race tests and vet |
 | `make lint-go` | Run the Go linter used in CI |
 | `make lint-sql` | Check PostgreSQL migrations with Squawk |
-| `make test-e2e` | Test SQL, S3, gRPC-Web and offline use in a disposable stack |
+| `make test-catalog-compose` | Test the catalog, PostgreSQL, MinIO and nginx in Compose |
+| `make test-e2e` | Test gRPC-Web and offline use in Chromium |
 | `make build` | Build the frontend and compile the Go CLI |
 
 ## Documentation
