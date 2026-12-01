@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import ElementCollectionHistoryModal from '../../../src/components/element/ElementCollectionHistoryModal.vue';
 import type { Element } from '../../../src/typings/element/element';
 import { localeMessages } from '../../../src/locales';
+import { expectNoRekaWarnings, spyOnConsoleWarn } from '../../helpers/consoleWarnSpy';
 import { mountComponent } from '../../helpers/mountComponent';
 
 // CollectionGammaSpectrum.vue (statically imported here) eagerly reads getCollectionSpectrum from
@@ -106,17 +107,13 @@ describe('ElementCollectionHistoryModal', () => {
   });
 
   it('does not warn about a missing dialog description (aria-describedby is bound to undefined)', async () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    try {
-      const wrapper = mountModal(RICH_ELEMENT);
-      await wrapper.find('.element-collection-history-trigger').trigger('click');
-      await new Promise((r) => setTimeout(r, 0));
+    const warnSpy = spyOnConsoleWarn();
+    const wrapper = mountModal(RICH_ELEMENT);
+    await wrapper.find('.element-collection-history-trigger').trigger('click');
+    await new Promise((r) => setTimeout(r, 0));
 
-      const messages = warnSpy.mock.calls.map((args) => args.map(String).join(' '));
-      expect(messages.filter((m) => m.includes('Description') || m.includes('DialogTitle'))).toEqual([]);
-    } finally {
-      warnSpy.mockRestore();
-    }
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
   });
 
   it('supports a custom trigger via the trigger slot', async () => {

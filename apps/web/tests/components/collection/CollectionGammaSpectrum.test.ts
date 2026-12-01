@@ -269,6 +269,24 @@ describe('CollectionGammaSpectrum', () => {
     expect(modal?.querySelector('.element-spectrum-heading__symbol')?.textContent).toBe('Ra');
   });
 
+  it('renders the modal scale pills with their own and the consumer scope id, so scoped styles match', async () => {
+    const wrapper = await mountSpectrum();
+    await wrapper.find('.collection-gamma-spectrum__trigger').trigger('click');
+    await new Promise((r) => setTimeout(r, 0));
+
+    const scaleButtons = Array.from(
+      document.body.querySelectorAll<HTMLButtonElement>('.gamma-spectrum-modal__scale-btn'),
+    );
+    expect(scaleButtons).toHaveLength(2);
+    for (const button of scaleButtons) {
+      const scopeIds = Array.from(button.attributes)
+        .map((attr) => attr.name)
+        .filter((name) => name.startsWith('data-v-'));
+      expect(scopeIds).toHaveLength(2);
+      expect(button.classList.contains('pill-switcher-btn')).toBe(true);
+    }
+  });
+
   it('shows the peak-area table in the modal only for a spectrum with annotations', async () => {
     const wrapper = await mountSpectrum({ annotations: [{ energy: 186, label: 'Ra-226' }] });
     await wrapper.find('.collection-gamma-spectrum__trigger').trigger('click');

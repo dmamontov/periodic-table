@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
 import DrawerShell from '../../../src/components/common/DrawerShell.vue';
+import { expectNoRekaWarnings, spyOnConsoleWarn } from '../../helpers/consoleWarnSpy';
 import { mountComponent } from '../../helpers/mountComponent';
 
 /** reka's portal teleports only after the component mounts, so body queries need one tick first. */
@@ -70,18 +71,14 @@ describe('DrawerShell', () => {
   });
 
   it('does not warn about a missing dialog description (aria-describedby is bound to undefined)', async () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    try {
-      await mountDrawer({
-        props: { isOpen: true, closeLabel: 'Close drawer', title: 'Test drawer' },
-      });
-      await new Promise((r) => setTimeout(r, 0));
+    const warnSpy = spyOnConsoleWarn();
+    await mountDrawer({
+      props: { isOpen: true, closeLabel: 'Close drawer', title: 'Test drawer' },
+    });
+    await new Promise((r) => setTimeout(r, 0));
 
-      const messages = warnSpy.mock.calls.map((args) => args.map(String).join(' '));
-      expect(messages.filter((m) => m.includes('Description') || m.includes('DialogTitle'))).toEqual([]);
-    } finally {
-      warnSpy.mockRestore();
-    }
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
   });
 
   it('emits close when the backdrop is clicked', async () => {
