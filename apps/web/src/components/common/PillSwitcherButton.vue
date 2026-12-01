@@ -24,9 +24,11 @@ const consumerScopeIdAttrs = consumerScopeId ? { [consumerScopeId]: '' } : {};
 </script>
 
 <template>
-  <!-- No as-child: the item must render reka's real single-root button, with our classes and
+  <!--
+ No as-child: the item must render reka's real single-root button, with our classes and
        aria bindings falling through onto it. Our aria-pressed and data-state follow the active
-       prop and merge after reka's internal model-driven ones, so they win. -->
+       prop and merge after reka's internal model-driven ones, so they win. 
+-->
   <ToggleGroupItem
     v-bind="consumerScopeIdAttrs"
     :value="value"

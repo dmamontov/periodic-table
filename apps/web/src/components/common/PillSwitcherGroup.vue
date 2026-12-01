@@ -7,9 +7,11 @@ defineProps<{
 </script>
 
 <template>
-  <!-- No as-child: reka must render its own single-root div, otherwise the v-if comment of the
+  <!--
+ No as-child: reka must render its own single-root div, otherwise the v-if comment of the
        hidden form input makes the rendered root a fragment and Vue drops both the consumer's
-       scope id and fallthrough class from it, breaking consumer scoped styles. -->
+       scope id and fallthrough class from it, breaking consumer scoped styles. 
+-->
   <ToggleGroupRoot type="single" class="pill-switcher-group" :aria-label="ariaLabel">
     <slot />
   </ToggleGroupRoot>
