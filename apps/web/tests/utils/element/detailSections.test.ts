@@ -289,6 +289,7 @@ describe('buildElementSections', () => {
     const description = sections.find((s) => s.id === 'description')!;
     const item = description.items[0]!;
     expect(item.html).toBe(false);
+    expect(item.value).toContain('<img');
     expect(item.value).toContain('Описание');
   });
 
