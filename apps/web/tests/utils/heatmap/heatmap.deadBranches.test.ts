@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Element } from '../../../src/types/element/element';
-import type { StoredElementDetail } from '../../../src/types/element/detail';
+import type { Element } from '../../../src/typings/element/element';
+import type { StoredElementDetail } from '../../../src/typings/element/detail';
 import type { DecayModeKey } from '../../../src/locales/types';
 import type * as DataModule from '../../../src/catalog/elements';
 

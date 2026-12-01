@@ -6,9 +6,9 @@ import {
   type SectionEmptyContext,
 } from '../../../src/utils/element/detailSections';
 import { localeMessages } from '../../../src/locales';
-import type { Element } from '../../../src/types/element/element';
-import type { ElementDetail } from '../../../src/types/element/detail';
-import type { DetailSection } from '../../../src/types/element/section';
+import type { Element } from '../../../src/typings/element/element';
+import type { ElementDetail } from '../../../src/typings/element/detail';
+import type { DetailSection } from '../../../src/typings/element/section';
 
 const messages = localeMessages.ru;
 

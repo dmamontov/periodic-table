@@ -1,4 +1,4 @@
-import type { CategoryId } from '../../types/element/category';
+import type { CategoryId } from '../../typings/element/category';
 import { CATEGORY_COLORS } from '../../theme/colors';
 
 export function getCategoryColor(category: CategoryId): string {

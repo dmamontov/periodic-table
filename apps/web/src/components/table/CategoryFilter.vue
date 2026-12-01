@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { allCategories } from '../../catalog/elements';
-import type { CategoryId } from '../../types/element/category';
+import type { CategoryId } from '../../typings/element/category';
 import { useLocale } from '../../locales';
 import { COLLECTION_COLOR } from '../../theme/colors';
 

@@ -1,6 +1,6 @@
-import type { CategoryId } from '../types/element/category';
-import type { HeatmapId } from '../types/heatmap';
-import type { SectionId } from '../types/element/section';
+import type { CategoryId } from '../typings/element/category';
+import type { HeatmapId } from '../typings/heatmap';
+import type { SectionId } from '../typings/element/section';
 
 /**
  * Configurable colors that carry meaning, not just UI chrome — element category

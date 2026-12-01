@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ElementCollectionHistoryModal from '../../../src/components/element/ElementCollectionHistoryModal.vue';
-import type { Element } from '../../../src/types/element/element';
+import type { Element } from '../../../src/typings/element/element';
 import { localeMessages } from '../../../src/locales';
 import { mountComponent } from '../../helpers/mountComponent';
 

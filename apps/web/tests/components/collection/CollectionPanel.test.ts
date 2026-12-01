@@ -4,8 +4,8 @@ import CollectionPanel from '../../../src/components/collection/CollectionPanel.
 import CollectionGammaSpectrum from '../../../src/components/collection/CollectionGammaSpectrum.vue';
 import CollectionHistoryRow from '../../../src/components/collection/CollectionHistoryRow.vue';
 import ElementSpectrumHeading from '../../../src/components/collection/ElementSpectrumHeading.vue';
-import type { Element } from '../../../src/types/element/element';
-import type { WishlistEntry } from '../../../src/types/collection/collection';
+import type { Element } from '../../../src/typings/element/element';
+import type { WishlistEntry } from '../../../src/typings/collection/collection';
 import { localeMessages } from '../../../src/locales';
 import { mountComponent } from '../../helpers/mountComponent';
 import { createTestRouter } from '../../helpers/testRouter';

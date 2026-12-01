@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
-import type { Element } from '../../src/types/element/element';
-import type { ElementDetail } from '../../src/types/element/detail';
+import type { Element } from '../../src/typings/element/element';
+import type { ElementDetail } from '../../src/typings/element/detail';
 
 vi.mock('../../src/utils/element/detail', () => ({
   getElementDetail: vi.fn((number: number) => (number === 1 ? ({ symbol: 'H' } as ElementDetail) : null)),

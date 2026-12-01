@@ -12,7 +12,7 @@ import {
 import { elements, wishlist } from '../../catalog/elements';
 import { getElementRouteSymbol } from '../../utils/element/lookup';
 import { formatSpectrumOriginHtml } from '../../utils/element/isotopes';
-import type { Element } from '../../types/element/element';
+import type { Element } from '../../typings/element/element';
 import type {
   ElementCollection,
   ElementCollectionHistoryEntry,
@@ -20,7 +20,7 @@ import type {
   ElementCollectionRadioactive,
   ElementCollectionSpectrum,
   WishlistEntry,
-} from '../../types/collection/collection';
+} from '../../typings/collection/collection';
 import type { Locale } from '../../locales/types';
 import CollapsibleSection from '../common/CollapsibleSection.vue';
 import DrawerShell from '../common/DrawerShell.vue';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { searchElements } from '../../../src/utils/element/search';
-import type { Element } from '../../../src/types/element/element';
+import type { Element } from '../../../src/typings/element/element';
 import type { LocaleMessages } from '../../../src/locales/types';
 
 function makeElement(number: number, symbol: string): Element {

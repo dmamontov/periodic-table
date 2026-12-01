@@ -3,7 +3,7 @@ import { getYouTubeUrl } from '../../../src/utils/external-links/youtube';
 import { storedElementDetails } from '../../../src/catalog/elements';
 import { getSymbolByNumber } from '../../../src/utils/element/lookup';
 import { localeMessages } from '../../../src/locales';
-import type { ElementDetail } from '../../../src/types/element/detail';
+import type { ElementDetail } from '../../../src/typings/element/detail';
 
 const HYDROGEN = 1;
 

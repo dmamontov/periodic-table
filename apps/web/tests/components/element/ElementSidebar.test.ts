@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ElementSidebar from '../../../src/components/element/ElementSidebar.vue';
-import type { Element } from '../../../src/types/element/element';
-import type { DetailSection } from '../../../src/types/element/section';
-import type { ElementDetail } from '../../../src/types/element/detail';
+import type { Element } from '../../../src/typings/element/element';
+import type { DetailSection } from '../../../src/typings/element/section';
+import type { ElementDetail } from '../../../src/typings/element/detail';
 import { localeMessages } from '../../../src/locales';
 import { mountComponent } from '../../helpers/mountComponent';
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 import { createHead } from '@unhead/vue/client';
-import type { Element } from '../../src/types/element/element';
+import type { Element } from '../../src/typings/element/element';
 import type { LocaleMessages } from '../../src/locales/types';
 import { withSetup } from '../helpers/withSetup';
 

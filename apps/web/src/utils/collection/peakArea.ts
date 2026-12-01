@@ -1,5 +1,5 @@
-import type { CollectionSpectrumData } from '../../types/collection/spectrum';
-import type { SpectrumAnnotation } from '../../types/collection/collection';
+import type { CollectionSpectrumData } from '../../typings/collection/spectrum';
+import type { SpectrumAnnotation } from '../../typings/collection/collection';
 import { toIntlLocale } from '../intlLocale';
 import { channelToEnergy } from './spectrumChart';
 

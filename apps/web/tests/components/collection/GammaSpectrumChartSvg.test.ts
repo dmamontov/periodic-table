@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import GammaSpectrumChartSvg from '../../../src/components/collection/GammaSpectrumChartSvg.vue';
-import type { GammaSpectrumChartData } from '../../../src/types/collection/spectrum';
+import type { GammaSpectrumChartData } from '../../../src/typings/collection/spectrum';
 import { mountComponent } from '../../helpers/mountComponent';
 
 function chart(overrides: Partial<GammaSpectrumChartData> = {}): GammaSpectrumChartData {

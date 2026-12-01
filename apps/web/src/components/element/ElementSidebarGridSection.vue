@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DetailSection } from '../../types/element/section';
+import type { DetailSection } from '../../typings/element/section';
 
 defineProps<{
   section: DetailSection;

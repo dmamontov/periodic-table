@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getWikipediaUrl } from '../../../src/utils/external-links/wikipedia';
 import { localeMessages } from '../../../src/locales';
-import type { ElementDetail } from '../../../src/types/element/detail';
+import type { ElementDetail } from '../../../src/typings/element/detail';
 
 const HYDROGEN = 1;
 

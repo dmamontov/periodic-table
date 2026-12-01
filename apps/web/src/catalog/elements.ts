@@ -1,6 +1,6 @@
-import type { Element } from '../types/element/element';
-import type { StoredElementDetail } from '../types/element/detail';
-import type { CategoryId } from '../types/element/category';
+import type { Element } from '../typings/element/element';
+import type { StoredElementDetail } from '../typings/element/detail';
+import type { CategoryId } from '../typings/element/category';
 import type { LocalizedLabel } from '../utils/localizedLabel';
 import { CATEGORY_COLORS } from '../theme/colors';
 import { getCategoryColor, getElementCategory } from '../utils/element/category';

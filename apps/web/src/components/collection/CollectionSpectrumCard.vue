@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useLocale } from '../../locales';
 import type { LocalizedLabel } from '../../utils/localizedLabel';
-import type { SpectrumAnnotation } from '../../types/collection/collection';
+import type { SpectrumAnnotation } from '../../typings/collection/collection';
 import ElementSpectrumHeading from './ElementSpectrumHeading.vue';
 import CollectionGammaSpectrum from './CollectionGammaSpectrum.vue';
 

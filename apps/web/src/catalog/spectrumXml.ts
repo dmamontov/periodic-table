@@ -1,4 +1,4 @@
-import type { CollectionSpectrumData } from '../types/collection/spectrum';
+import type { CollectionSpectrumData } from '../typings/collection/spectrum';
 
 function field(parent: ParentNode, selector: string): string {
   return parent.querySelector(selector)?.textContent.trim() ?? '';

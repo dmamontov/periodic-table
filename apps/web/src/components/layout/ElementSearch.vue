@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 import { useRouter } from 'vue-router';
-import type { Element } from '../../types/element/element';
+import type { Element } from '../../typings/element/element';
 import { elements } from '../../catalog/elements';
 import { getElementRouteSymbol } from '../../utils/element/lookup';
 import { useLocale } from '../../locales';

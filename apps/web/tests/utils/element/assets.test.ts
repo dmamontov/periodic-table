@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { StoredElementDetail } from '../../../src/types/element/detail';
+import type { StoredElementDetail } from '../../../src/typings/element/detail';
 
 // Synthetic manifest entries are initialized in the test setup.
 const DETAILS: Record<string, StoredElementDetail> = {

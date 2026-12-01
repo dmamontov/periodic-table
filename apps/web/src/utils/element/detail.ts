@@ -1,7 +1,7 @@
-import type { ElementDetail, ProductionCountryEntry } from '../../types/element/detail';
+import type { ElementDetail, ProductionCountryEntry } from '../../typings/element/detail';
 import type { DecayModeKey } from '../../locales/types';
-import type { GhsPictogramId } from '../../types/element/ghs';
-import type { RadiacodeIsotopeRef } from '../../types/collection/spectrum';
+import type { GhsPictogramId } from '../../typings/element/ghs';
+import type { RadiacodeIsotopeRef } from '../../typings/collection/spectrum';
 import { storedElementDetails } from '../../catalog/elements';
 import { getSymbolByNumber } from './lookup';
 

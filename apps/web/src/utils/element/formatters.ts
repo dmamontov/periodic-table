@@ -1,6 +1,6 @@
 import type { Locale } from '../../locales/types';
 import { localeMessages } from '../../locales';
-import type { GhsDisplayItem } from '../../types/element/ghs';
+import type { GhsDisplayItem } from '../../typings/element/ghs';
 import { getElementGhsPictograms } from './detail';
 
 export function formatElementSymbol(symbol: string): string {

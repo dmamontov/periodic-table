@@ -1,6 +1,6 @@
-import type { ElementCollection, WishlistEntry } from '../types/collection/collection';
-import type { StoredElementDetail } from '../types/element/detail';
-import type { RawElement } from '../types/element/element';
+import type { ElementCollection, WishlistEntry } from '../typings/collection/collection';
+import type { StoredElementDetail } from '../typings/element/detail';
+import type { RawElement } from '../typings/element/element';
 import type { Locale } from '../locales/types';
 import type { GetCatalogSnapshotResponse } from '../gen/catalog/v1/catalog_pb';
 

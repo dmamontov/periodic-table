@@ -3,7 +3,7 @@ import { computed, useTemplateRef } from 'vue';
 import { useLocale } from '../../locales';
 import { useDismissibleTooltip } from '../../hooks/useDismissibleTooltip';
 import { COLLECTION_COLOR, WISHLIST_UPGRADE_COLOR } from '../../theme/colors';
-import type { WishlistStatus } from '../../types/collection/collection';
+import type { WishlistStatus } from '../../typings/collection/collection';
 import AppIcon from '../common/AppIcon.vue';
 import TooltipBubble from '../common/TooltipBubble.vue';
 import ElementSpectrumHeading from './ElementSpectrumHeading.vue';

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue';
 import { SECTION_COLORS } from '../../theme/colors';
-import type { ProductionCountryEntry } from '../../types/element/detail';
+import type { ProductionCountryEntry } from '../../typings/element/detail';
 
 const ElementProductionMap = defineAsyncComponent(() => import('./ElementProductionMap.vue'));
 
