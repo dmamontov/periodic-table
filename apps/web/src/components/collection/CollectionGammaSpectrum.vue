@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
+import { useEventListener } from '@vueuse/core';
 import { DialogContent, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { useLocale } from '../../locales';
 import { resolveLocalizedLabel, type LocalizedLabel } from '../../utils/localizedLabel';
@@ -170,12 +171,9 @@ function onArrowKeydown(event: KeyboardEvent) {
   else if (event.key === 'ArrowRight') navigateNext();
 }
 
-watch(isZoomed, (open) => {
-  if (open) document.addEventListener('keydown', onArrowKeydown);
-  else document.removeEventListener('keydown', onArrowKeydown);
+useEventListener(document, 'keydown', (event: KeyboardEvent) => {
+  if (isZoomed.value) onArrowKeydown(event);
 });
-
-onUnmounted(() => document.removeEventListener('keydown', onArrowKeydown));
 
 function onBackdropClick(event: MouseEvent): void {
   (event.currentTarget as HTMLElement).blur();

@@ -230,6 +230,19 @@ describe('ElementSearch', () => {
 
     wrapper.unmount();
 
-    expect(removeSpy).toHaveBeenCalledWith('keydown', expect.any(Function));
+    expect(removeSpy).toHaveBeenCalledWith('keydown', expect.any(Function), undefined);
+  });
+
+  it('does not open the flyout or navigate on "/" after unmount', async () => {
+    const { wrapper, router } = await setup({ attachTo: true });
+    const pushSpy = vi.spyOn(router, 'push');
+    const removeSpy = vi.spyOn(document, 'removeEventListener');
+
+    wrapper.unmount();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+    await flush();
+
+    expect(removeSpy.mock.calls.some(([type]) => type === 'keydown')).toBe(true);
+    expect(pushSpy).not.toHaveBeenCalled();
   });
 });

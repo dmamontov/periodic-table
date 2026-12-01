@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
+import { useEventListener } from '@vueuse/core';
 import { useRouter } from 'vue-router';
 import type { Element } from '../../typings/element/element';
 import { elements } from '../../catalog/elements';
@@ -72,13 +73,7 @@ function onGlobalKeydown(event: KeyboardEvent) {
   flyoutRef.value?.open();
 }
 
-onMounted(() => {
-  document.addEventListener('keydown', onGlobalKeydown);
-});
-
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', onGlobalKeydown);
-});
+useEventListener(document, 'keydown', onGlobalKeydown);
 </script>
 
 <template>
