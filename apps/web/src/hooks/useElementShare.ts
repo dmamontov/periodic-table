@@ -13,9 +13,7 @@ export function useElementShare(target: () => { url: string; title: string }): {
     if (navigator.share) {
       try {
         await navigator.share({ title, url });
-      } catch {
-        return;
-      }
+      } catch {}
       return;
     }
 

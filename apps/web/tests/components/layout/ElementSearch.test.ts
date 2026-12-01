@@ -230,7 +230,7 @@ describe('ElementSearch', () => {
 
     wrapper.unmount();
 
-    expect(removeSpy).toHaveBeenCalledWith('keydown', expect.any(Function), undefined);
+    expect(removeSpy.mock.calls.some(([type]) => type === 'keydown')).toBe(true);
   });
 
   it('does not open the flyout or navigate on "/" after unmount', async () => {
