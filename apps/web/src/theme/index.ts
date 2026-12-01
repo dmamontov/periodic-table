@@ -14,9 +14,11 @@ type ThemeContext = ReturnType<typeof createTheme>;
 const themeKey: InjectionKey<ThemeContext> = Symbol('theme');
 
 function createTheme() {
-  // The serializer rejects invalid stored values exactly like the previous readStorage validator, and
-  // writeDefaults keeps the old behavior of seeding storage with the preference on first run.
+  // The serializer rejects invalid stored values exactly like the previous readStorage validator.
+  // The old code only persisted on setTheme (its watch was not immediate), so nothing was written
+  // on install: writeDefaults: false keeps that read-only fallback until the user picks a theme.
   const theme = useStorage<ThemePreference>(STORAGE_KEY, 'auto', localStorage, {
+    writeDefaults: false,
     serializer: {
       read: (raw) => (isThemePreference(raw) ? raw : 'auto'),
       write: (value) => value,

@@ -26,6 +26,19 @@ describe('installTheme/useTheme', () => {
     app.unmount();
   });
 
+  it('does not seed the storage key on install when nothing is stored', async () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as MediaQueryList);
+
+    const [, app] = withSetup(() => useTheme(), [installTheme]);
+    await nextTick();
+    expect(localStorage.getItem('periodic-table-theme')).toBeNull();
+    app.unmount();
+  });
+
   it('falls back to auto when the stored theme fails validation', () => {
     vi.spyOn(window, 'matchMedia').mockReturnValue({
       matches: false,
