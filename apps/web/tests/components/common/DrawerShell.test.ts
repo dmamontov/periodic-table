@@ -126,7 +126,7 @@ describe('DrawerShell', () => {
     expect(wrapper.emitted('close')).toBeUndefined();
   });
 
-  it('moves focus into the panel on open and restores it to the opener on close', async () => {
+  it('keeps focus where it was when the drawer opens and restores it to the opener on close', async () => {
     const wrapper = await mountDrawer({
       props: { isOpen: false, closeLabel: 'Close drawer', title: 'Test drawer' },
       slots: { default: '<button class="first-slot-button">First</button>' },
@@ -137,7 +137,7 @@ describe('DrawerShell', () => {
 
     await wrapper.setProps({ isOpen: true });
     await new Promise((r) => setTimeout(r, 0));
-    expect(document.activeElement).toBe(document.body.querySelector('.first-slot-button'));
+    expect(document.activeElement).toBe(opener);
 
     await wrapper.setProps({ isOpen: false });
     await new Promise((r) => setTimeout(r, 0));

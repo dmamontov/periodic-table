@@ -30,7 +30,14 @@ function onBackdropClick(event: MouseEvent): void {
         />
       </Transition>
 
-      <DialogContent :aria-describedby="undefined" as-child force-mount tabindex="-1" @interact-outside.prevent>
+      <DialogContent
+        :aria-describedby="undefined"
+        as-child
+        force-mount
+        tabindex="-1"
+        @interact-outside.prevent
+        @open-auto-focus.prevent
+      >
         <aside class="drawer-shell" :class="[panelClass, { 'drawer-shell--open': isOpen }]" :aria-hidden="!isOpen">
           <VisuallyHidden>
             <DialogTitle>{{ title }}</DialogTitle>
