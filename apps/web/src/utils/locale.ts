@@ -4,9 +4,7 @@ export function isLocale(value: string): value is Locale {
   return value === 'ru' || value === 'en' || value === 'zh';
 }
 
-export function detectLocale(storedValue: Locale | null, navigatorLanguage: string): Locale {
-  if (storedValue) return storedValue;
-
+export function detectLocale(navigatorLanguage: string): Locale {
   const lang = navigatorLanguage.toLowerCase();
   if (lang.startsWith('zh')) return 'zh';
   if (lang.startsWith('ru')) return 'ru';

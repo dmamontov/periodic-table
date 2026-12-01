@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { applyTheme, detectThemePreference, isThemePreference, resolveTheme } from '../../src/utils/theme';
+import { applyTheme, isThemePreference, resolveTheme } from '../../src/utils/theme';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -20,30 +20,18 @@ describe('isThemePreference', () => {
   });
 });
 
-describe('detectThemePreference', () => {
-  it('returns the stored value when present', () => {
-    expect(detectThemePreference('dark')).toBe('dark');
-  });
-
-  it('falls back to auto when nothing is stored', () => {
-    expect(detectThemePreference(null)).toBe('auto');
-  });
-});
-
 describe('resolveTheme', () => {
   it('passes non-auto preferences straight through', () => {
-    expect(resolveTheme('dark')).toBe('dark');
-    expect(resolveTheme('light')).toBe('light');
+    expect(resolveTheme('dark', false)).toBe('dark');
+    expect(resolveTheme('light', true)).toBe('light');
   });
 
   it('resolves auto to dark when the OS prefers dark', () => {
-    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
-    expect(resolveTheme('auto')).toBe('dark');
+    expect(resolveTheme('auto', true)).toBe('dark');
   });
 
   it('resolves auto to light when the OS does not prefer dark', () => {
-    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList);
-    expect(resolveTheme('auto')).toBe('light');
+    expect(resolveTheme('auto', false)).toBe('light');
   });
 });
 

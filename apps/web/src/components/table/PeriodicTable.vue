@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useStorage } from '@vueuse/core';
 import type { Element } from '../../typings/element/element';
 import { actinides, allCategories, fBlockElements, lanthanides, mainElements } from '../../catalog/elements';
 import { getElementBySymbol, getElementRouteSymbol } from '../../utils/element/lookup';
@@ -13,7 +14,6 @@ import {
   getHeatmapIntensity,
 } from '../../utils/heatmap';
 import type { HeatmapId } from '../../typings/heatmap';
-import { readStorage, writeStorage } from '../../utils/storage';
 import { useSeo } from '../../hooks/useSeo';
 import { useLocale } from '../../locales';
 import ElementCell from './ElementCell.vue';
@@ -41,28 +41,33 @@ function isValidHeatmap(value: string): value is HeatmapId {
   return VALID_HEATMAP_VALUES.has(value);
 }
 
-function readStoredCategory(): string {
-  return readStorage(sessionStorage, CATEGORY_STORAGE_KEY, isValidCategory) ?? 'all';
-}
+// useStorage removes the key whenever the ref is set to null, so the category's 'all' state and a cleared
+// heatmap both persist as an absent key, and the serializers reject invalid stored values exactly like the
+// previous readStorage validators. The write fallback is unreachable: useStorage intercepts null itself and
+// never hands it to the serializer.
+const storedCategory = useStorage<string | null>(CATEGORY_STORAGE_KEY, null, sessionStorage, {
+  serializer: {
+    read: (raw) => (isValidCategory(raw) ? raw : null),
+    write: (value) => value ?? '',
+  },
+  listenToStorageChanges: false,
+});
+const selectedCategory = computed({
+  get: () => storedCategory.value ?? 'all',
+  set: (value) => {
+    storedCategory.value = value === 'all' ? null : value;
+  },
+});
 
-function readStoredHeatmap(): HeatmapId | null {
-  return readStorage(sessionStorage, HEATMAP_STORAGE_KEY, isValidHeatmap);
-}
+const selectedHeatmap = useStorage<HeatmapId | null>(HEATMAP_STORAGE_KEY, null, sessionStorage, {
+  serializer: {
+    read: (raw) => (isValidHeatmap(raw) ? raw : null),
+    write: (value) => value ?? '',
+  },
+  listenToStorageChanges: false,
+});
 
-function persistCategory(value: string): void {
-  writeStorage(sessionStorage, CATEGORY_STORAGE_KEY, value === 'all' ? null : value);
-}
-
-function persistHeatmap(value: HeatmapId | null): void {
-  writeStorage(sessionStorage, HEATMAP_STORAGE_KEY, value);
-}
-
-const selectedCategory = ref(readStoredCategory());
 const selectedElement = ref<Element | null>(null);
-const selectedHeatmap = ref<HeatmapId | null>(readStoredHeatmap());
-
-watch(selectedCategory, persistCategory);
-watch(selectedHeatmap, persistHeatmap);
 
 watch(
   () => route.params.symbol,

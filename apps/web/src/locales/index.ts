@@ -1,8 +1,8 @@
-import { computed, inject, ref, watch, type App, type InjectionKey } from 'vue';
+import { computed, inject, watch, type App, type InjectionKey } from 'vue';
+import { useStorage } from '@vueuse/core';
 import { collectionName as collectionNameConfig } from '../config/site';
 import { getSymbolByNumber } from '../utils/element/lookup';
 import { resolveLocalizedLabel } from '../utils/localizedLabel';
-import { readStorage, writeStorage } from '../utils/storage';
 import {
   detectLocale,
   formatMass as formatMassFor,
@@ -38,22 +38,23 @@ type LocaleContext = ReturnType<typeof createLocale>;
 
 const localeKey: InjectionKey<LocaleContext> = Symbol('locale');
 
-function readStoredLocale(): Locale | null {
-  return readStorage(localStorage, STORAGE_KEY, isLocale);
-}
-
-function persistLocale(value: Locale): void {
-  writeStorage(localStorage, STORAGE_KEY, value);
-}
-
 function createLocale() {
-  const locale = ref<Locale>(detectLocale(readStoredLocale(), navigator.language));
+  // The serializer rejects invalid stored values exactly like the previous readStorage validator, and
+  // writeDefaults keeps the old behavior of seeding storage with the detected locale on first run.
+  const fallback = detectLocale(navigator.language);
+  const locale = useStorage<Locale>(STORAGE_KEY, fallback, localStorage, {
+    serializer: {
+      read: (raw) => (isLocale(raw) ? raw : fallback),
+      write: (value) => value,
+    },
+    // Cross-tab locale sync never existed with the old writeStorage wiring, so keep it off.
+    listenToStorageChanges: false,
+  });
   const messages = computed(() => localeMessages[locale.value]);
 
   watch(
     locale,
     (value) => {
-      persistLocale(value);
       document.documentElement.lang = value === 'zh' ? 'zh-CN' : value;
     },
     { immediate: true },

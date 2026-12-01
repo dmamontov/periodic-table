@@ -5,13 +5,9 @@ export function isThemePreference(value: string): value is ThemePreference {
   return value === 'light' || value === 'dark' || value === 'auto';
 }
 
-export function detectThemePreference(storedValue: ThemePreference | null): ThemePreference {
-  return storedValue ?? 'auto';
-}
-
-export function resolveTheme(preference: ThemePreference): ResolvedTheme {
+export function resolveTheme(preference: ThemePreference, prefersDark: boolean): ResolvedTheme {
   if (preference === 'auto') {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return prefersDark ? 'dark' : 'light';
   }
   return preference;
 }
