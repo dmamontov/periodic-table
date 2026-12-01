@@ -3,36 +3,23 @@ import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useLocale } from '../../locales';
 import { computeCollectionStats } from '../../utils/collection/stats';
+import { buildSpectrumEntries } from '../../utils/collection/spectrumEntries';
+import { buildHistoryTimeline, groupTimelineByDate } from '../../utils/collection/historyTimeline';
 import {
   formatCollectionAcquiredDate,
-  formatCollectionSampleLabel,
   resolveCollectionLabel,
   resolvePhysicalStateLabel,
 } from '../../utils/collection/labels';
 import { elements, wishlist } from '../../catalog/elements';
 import { getElementRouteSymbol } from '../../utils/element/lookup';
 import { formatSpectrumOriginHtml } from '../../utils/element/isotopes';
-import type { Element } from '../../typings/element/element';
-import type {
-  ElementCollection,
-  ElementCollectionHistoryEntry,
-  ElementCollectionPhysical,
-  ElementCollectionRadioactive,
-  ElementCollectionSpectrum,
-  WishlistEntry,
-} from '../../typings/collection/collection';
+import type { WishlistEntry } from '../../typings/collection/collection';
 import type { Locale } from '../../locales/types';
 import CollapsibleSection from '../common/CollapsibleSection.vue';
 import DrawerShell from '../common/DrawerShell.vue';
 import CloseButton from '../common/CloseButton.vue';
 import CollectionStatusLegend from '../common/CollectionStatusLegend.vue';
-import {
-  COLLECTION_COLOR,
-  CURRENT_COLOR,
-  RETAINED_COLOR,
-  NOT_RETAINED_COLOR,
-  WISHLIST_UPGRADE_COLOR,
-} from '../../theme/colors';
+import { COLLECTION_COLOR, WISHLIST_UPGRADE_COLOR } from '../../theme/colors';
 import CollectionSpectrumCard from './CollectionSpectrumCard.vue';
 import CollectionWishlistRow from './CollectionWishlistRow.vue';
 import CollectionHistoryRow from './CollectionHistoryRow.vue';
@@ -53,134 +40,11 @@ const spectraCollapsed = ref(true);
 const historyCollapsed = ref(true);
 const wishlistCollapsed = ref(true);
 
-type SpectrumEntryStatus =
-  | { kind: 'current' }
-  | { kind: 'history'; retained: boolean | null | undefined }
-  | { kind: 'alternate'; retained: boolean | null | undefined };
+const spectrumElements = computed(() => buildSpectrumEntries(elements, locale.value));
 
-function buildSpectrumEntry(
-  el: Element,
-  physical: ElementCollectionPhysical | null | undefined,
-  radioactive: ElementCollectionRadioactive | null | undefined,
-  spectrum: ElementCollectionSpectrum,
-  status: SpectrumEntryStatus,
-) {
-  const originHtml = formatSpectrumOriginHtml(el.symbol, radioactive?.isotope, radioactive?.decayParent);
-  return {
-    symbol: el.symbol,
-    routeSymbol: getElementRouteSymbol(el.symbol),
-    color: el.color,
-    spectrumId: spectrum.id,
-    originHtml,
-    sampleLabel: formatCollectionSampleLabel(physical, locale.value),
-    annotations: spectrum.annotations,
-    leadShielded: spectrum.leadShielded,
-    backgroundSpectrumId: spectrum.backgroundSpectrumId,
-    note: spectrum.note,
-    isCurrent: status.kind === 'current',
-    isPast: status.kind === 'history',
-    isAlternate: status.kind === 'alternate',
-    retained: status.kind === 'current' ? undefined : status.retained,
-  };
-}
+const historyTimeline = buildHistoryTimeline(elements);
 
-// Current spectra first, then archived (history) ones, then alternates - three passes over
-// `elements` rather than one, so the kind sorts before the periodic-table order within each kind.
-const spectrumElements = computed(() => [
-  ...elements.flatMap((el) => {
-    const liveSpectrum = el.collection?.spectrum;
-    if (!liveSpectrum?.id) return [];
-    return [
-      buildSpectrumEntry(el, el.collection?.physical, el.collection?.radioactive, liveSpectrum, {
-        kind: 'current',
-      }),
-    ];
-  }),
-  ...elements.flatMap((el) =>
-    (el.collection?.history ?? []).flatMap((historyEntry) => {
-      const pastSpectrum = historyEntry.spectrum;
-      if (!pastSpectrum?.id) return [];
-      return [
-        buildSpectrumEntry(el, historyEntry.physical, historyEntry.radioactive, pastSpectrum, {
-          kind: 'history',
-          retained: historyEntry.retained,
-        }),
-      ];
-    }),
-  ),
-  ...elements.flatMap((el) =>
-    (el.collection?.alternates ?? []).flatMap((alternate) => {
-      const altSpectrum = alternate.spectrum;
-      if (!altSpectrum?.id) return [];
-      return [
-        buildSpectrumEntry(el, alternate.physical, alternate.radioactive, altSpectrum, {
-          kind: 'alternate',
-          retained: alternate.retained,
-        }),
-      ];
-    }),
-  ),
-]);
-
-interface HistoryTimelineItem {
-  key: string;
-  element: Element;
-  symbol: string;
-  color: string;
-  markerColor: string;
-  rawDate: string;
-  /** True when the version this row replaced was retired specifically for a better sample (reason: 'betterSample'), same concept as the wishlist's upgrade flag. */
-  upgrade: boolean;
-}
-
-function timelineMarkerColor(isCurrent: boolean, retained: boolean | null | undefined): string {
-  if (isCurrent) return CURRENT_COLOR;
-  return retained === false ? NOT_RETAINED_COLOR : RETAINED_COLOR;
-}
-
-const historyTimeline: HistoryTimelineItem[] = elements
-  .flatMap((el) => {
-    if (!el.collection) return [];
-    const versions: (ElementCollectionHistoryEntry | ElementCollection)[] = [
-      ...(el.collection.history ?? []),
-      el.collection,
-    ];
-    return versions.flatMap((version, index) => {
-      const rawDate = version.physical?.acquiredDate;
-      if (!rawDate) return [];
-      const isCurrent = index === versions.length - 1;
-      const retained = isCurrent ? undefined : (version as ElementCollectionHistoryEntry).retained;
-      const previous = index > 0 ? (versions[index - 1] as ElementCollectionHistoryEntry) : null;
-      return [
-        {
-          key: `${el.symbol}-${index}`,
-          element: el,
-          symbol: el.symbol,
-          color: el.color,
-          markerColor: timelineMarkerColor(isCurrent, retained),
-          rawDate,
-          upgrade: previous?.reason === 'betterSample',
-        },
-      ];
-    });
-  })
-  .sort((a, b) => b.rawDate.localeCompare(a.rawDate));
-
-interface HistoryTimelineGroup {
-  rawDate: string;
-  items: HistoryTimelineItem[];
-}
-
-// historyTimeline is already sorted by rawDate, so entries sharing a date are always adjacent.
-const historyTimelineGroups: HistoryTimelineGroup[] = historyTimeline.reduce<HistoryTimelineGroup[]>((groups, item) => {
-  const lastGroup = groups[groups.length - 1];
-  if (lastGroup?.rawDate === item.rawDate) {
-    lastGroup.items.push(item);
-  } else {
-    groups.push({ rawDate: item.rawDate, items: [item] });
-  }
-  return groups;
-}, []);
+const historyTimelineGroups = groupTimelineByDate(historyTimeline);
 
 // Iterate in periodic-table (atomic number) order rather than object insertion order.
 // One row per wishlist entry, not per element - an element can have several candidate samples (different isotope, different seller, ...).

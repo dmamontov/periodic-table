@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
+import { useEventListener } from '@vueuse/core';
 import { useRouter } from 'vue-router';
 import type { Element } from '../../typings/element/element';
 import { elements } from '../../catalog/elements';
@@ -7,7 +8,7 @@ import { getElementRouteSymbol } from '../../utils/element/lookup';
 import { useLocale } from '../../locales';
 import { searchElements } from '../../utils/element/search';
 import { formatElementSymbol } from '../../utils/element/formatters';
-import { cyclicIndex } from '../../utils/cyclicIndex';
+import { useCyclicPager } from '../../hooks/useCyclicPager';
 import AppIcon from '../common/AppIcon.vue';
 import FlyoutTrigger from '../common/FlyoutTrigger.vue';
 
@@ -15,11 +16,11 @@ const router = useRouter();
 const { messages } = useLocale();
 
 const query = ref('');
-const activeIndex = ref(0);
 const inputEl = useTemplateRef<HTMLInputElement>('inputEl');
 const flyoutRef = useTemplateRef<InstanceType<typeof FlyoutTrigger>>('flyoutRef');
 
 const results = computed(() => searchElements(query.value, elements, messages.value));
+const { index: activeIndex, navigate: moveActive, goTo } = useCyclicPager(computed(() => results.value.length));
 
 function onFlyoutOpen() {
   inputEl.value?.focus();
@@ -27,7 +28,7 @@ function onFlyoutOpen() {
 
 function onFlyoutClose() {
   query.value = '';
-  activeIndex.value = 0;
+  goTo(0);
 }
 
 function selectElement(element: Element) {
@@ -36,13 +37,7 @@ function selectElement(element: Element) {
 }
 
 function onQueryInput() {
-  activeIndex.value = 0;
-}
-
-function moveActive(delta: number) {
-  const count = results.value.length;
-  if (!count) return;
-  activeIndex.value = cyclicIndex(activeIndex.value, delta, count);
+  goTo(0);
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -78,13 +73,7 @@ function onGlobalKeydown(event: KeyboardEvent) {
   flyoutRef.value?.open();
 }
 
-onMounted(() => {
-  document.addEventListener('keydown', onGlobalKeydown);
-});
-
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', onGlobalKeydown);
-});
+useEventListener(document, 'keydown', onGlobalKeydown);
 </script>
 
 <template>

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
+import { useEventListener } from '@vueuse/core';
 import { DialogContent, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
-import { getCollectionSpectrum } from '../../utils/collection/spectrumLoader';
 import { useLocale } from '../../locales';
-import { cyclicIndex } from '../../utils/cyclicIndex';
 import { resolveLocalizedLabel, type LocalizedLabel } from '../../utils/localizedLabel';
 import { useSpectrumDisplay } from '../../hooks/useSpectrumDisplay';
+import { useCyclicPager } from '../../hooks/useCyclicPager';
+import { useSpectrumFetch } from '../../hooks/useSpectrumFetch';
 import { COLLECTION_COLOR } from '../../theme/colors';
 import type { CollectionSpectrumData } from '../../typings/collection/spectrum';
 import type { SpectrumAnnotation } from '../../typings/collection/collection';
@@ -61,9 +62,8 @@ const props = defineProps<{
 
 const { tSidebar, messages, locale } = useLocale();
 
-const activeIndex = ref(props.siblingIndex ?? 0);
 const siblingCount = computed(() => props.siblings?.length ?? 0);
-const canNavigate = computed(() => siblingCount.value > 1);
+const { index: activeIndex, canNavigate, navigate, goTo } = useCyclicPager(siblingCount, props.siblingIndex ?? 0);
 const activeSibling = computed(() => props.siblings?.[activeIndex.value]);
 
 const activeSpectrumId = computed(() => activeSibling.value?.spectrumId ?? props.spectrumId);
@@ -99,11 +99,6 @@ const modalLeadOpen = ref(false);
 const accent = computed(() => props.accentColor ?? COLLECTION_COLOR);
 const modalAccent = computed(() => activeSibling.value?.color ?? accent.value);
 
-function navigate(delta: number) {
-  if (!canNavigate.value) return;
-  activeIndex.value = cyclicIndex(activeIndex.value, delta, siblingCount.value);
-}
-
 function navigatePrev() {
   navigate(-1);
 }
@@ -115,72 +110,22 @@ function navigateNext() {
 // `modalSpectrum` is kept separate from `spectrum` so navigating siblings in the modal never changes the thumbnail.
 const isZoomed = ref(false);
 
-async function fetchSpectrum(id: string | null | undefined): Promise<CollectionSpectrumData | null> {
-  try {
-    return await getCollectionSpectrum(id);
-  } catch {
-    // A chunk fetch can be aborted mid-flight; leave the chart unrendered rather than throw.
-    return null;
-  }
-}
-
-const spectrum = ref<CollectionSpectrumData | null>(null);
 const modalSpectrumCache = new Map<string, CollectionSpectrumData | null>();
-watch(
-  () => props.spectrumId,
-  async (id) => {
-    spectrum.value = await fetchSpectrum(id);
-    modalSpectrumCache.set(id, spectrum.value);
-  },
-  { immediate: true },
+const { data: spectrum } = useSpectrumFetch(
+  computed(() => props.spectrumId),
+  { cache: modalSpectrumCache },
 );
-
-const background = ref<CollectionSpectrumData | null>(null);
-watch(
-  () => props.backgroundSpectrumId,
-  async (id) => {
-    background.value = await fetchSpectrum(id);
-  },
-  { immediate: true },
-);
-
-// Fetches only while the modal is open, reusing the `spectrum` cache; `seq` drops stale responses from out-of-order navigation.
-let modalFetchSeq = 0;
-const modalSpectrum = ref<CollectionSpectrumData | null>(null);
-watch(
-  [activeSpectrumId, isZoomed],
-  async ([id, zoomed]) => {
-    // Bumped unconditionally so a still-in-flight fetch from a previous invocation can't land late and clobber the display.
-    const seq = ++modalFetchSeq;
-    if (!zoomed) return;
-    if (modalSpectrumCache.has(id)) {
-      modalSpectrum.value = modalSpectrumCache.get(id) ?? null;
-    } else {
-      modalSpectrum.value = null;
-      const data = await fetchSpectrum(id);
-      modalSpectrumCache.set(id, data);
-      if (seq === modalFetchSeq) modalSpectrum.value = data;
-    }
-  },
-  { immediate: true },
-);
-
-const modalBackground = ref<CollectionSpectrumData | null>(null);
-const modalBackgroundPending = ref(false);
-watch([activeBackgroundSpectrumId, isZoomed], async ([id, zoomed], _, onCleanup) => {
-  modalBackground.value = null;
-  modalBackgroundPending.value = Boolean(id && zoomed);
-  if (!id || !zoomed) return;
-
-  let stale = false;
-  onCleanup(() => {
-    stale = true;
-  });
-  const data = await fetchSpectrum(id);
-  if (stale) return;
-
-  modalBackground.value = data && data.measurementTimeSec > 0 ? data : null;
-  modalBackgroundPending.value = false;
+const { data: background } = useSpectrumFetch(computed(() => props.backgroundSpectrumId));
+const { data: modalSpectrum } = useSpectrumFetch(activeSpectrumId, {
+  enabled: isZoomed,
+  cache: modalSpectrumCache,
+  clearOnRefetch: true,
+});
+const { data: modalBackground, pending: modalBackgroundPending } = useSpectrumFetch(activeBackgroundSpectrumId, {
+  enabled: isZoomed,
+  clearOnRefetch: true,
+  clearWhenDisabled: true,
+  transform: (data) => (data.measurementTimeSec > 0 ? data : null),
 });
 
 const { chart, caption, durationLabel, cpsLabel, xmlDownload } = useSpectrumDisplay(
@@ -209,7 +154,7 @@ const {
 );
 
 function openZoom() {
-  activeIndex.value = props.siblingIndex ?? 0;
+  goTo(props.siblingIndex ?? 0);
   isZoomed.value = true;
 }
 
@@ -226,12 +171,9 @@ function onArrowKeydown(event: KeyboardEvent) {
   else if (event.key === 'ArrowRight') navigateNext();
 }
 
-watch(isZoomed, (open) => {
-  if (open) document.addEventListener('keydown', onArrowKeydown);
-  else document.removeEventListener('keydown', onArrowKeydown);
+useEventListener(document, 'keydown', (event: KeyboardEvent) => {
+  if (isZoomed.value) onArrowKeydown(event);
 });
-
-onUnmounted(() => document.removeEventListener('keydown', onArrowKeydown));
 
 function onBackdropClick(event: MouseEvent): void {
   (event.currentTarget as HTMLElement).blur();

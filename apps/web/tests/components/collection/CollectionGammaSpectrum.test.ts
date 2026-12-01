@@ -574,6 +574,23 @@ describe('CollectionGammaSpectrum', () => {
     );
   });
 
+  it('ignores arrow keys while the modal is closed', async () => {
+    const siblings = [
+      { symbol: 'Ra', color: '#ff6666', spectrumId: 'spectrum-fixture-09' },
+      { symbol: 'Ra', color: '#ff6666', spectrumId: 'ra-88-pendant' },
+    ];
+    const wrapper = await mountSpectrum({ siblings, siblingIndex: 0 });
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await new Promise((r) => setTimeout(r, 0));
+
+    await wrapper.find('.collection-gamma-spectrum__trigger').trigger('click');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.body.querySelector('.gamma-spectrum-modal__meta')?.textContent).toContain(
+      'Caption spectrum-fixture-09',
+    );
+  });
+
   it('navigates siblings via ArrowLeft/ArrowRight while the modal is open', async () => {
     const siblings = [
       { symbol: 'Ra', color: '#ff6666', spectrumId: 'spectrum-fixture-09' },
@@ -605,6 +622,25 @@ describe('CollectionGammaSpectrum', () => {
 
     wrapper.unmount();
     expect(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))).not.toThrow();
+  });
+
+  it('ignores arrow keys after unmount without triggering a sibling fetch', async () => {
+    const siblings = [
+      { symbol: 'Ra', color: '#ff6666', spectrumId: 'spectrum-fixture-09' },
+      { symbol: 'Ra', color: '#ff6666', spectrumId: 'ra-88-pendant' },
+    ];
+    const wrapper = await mountSpectrum({ siblings, siblingIndex: 0 });
+    await wrapper.find('.collection-gamma-spectrum__trigger').trigger('click');
+    await new Promise((r) => setTimeout(r, 0));
+
+    const removeSpy = vi.spyOn(document, 'removeEventListener');
+    wrapper.unmount();
+    getCollectionSpectrumMock.mockClear();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(removeSpy.mock.calls.some(([type]) => type === 'keydown')).toBe(true);
+    expect(getCollectionSpectrumMock).not.toHaveBeenCalled();
   });
 
   it('toggles the y-scale between linear and log in the modal', async () => {
