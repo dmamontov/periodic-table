@@ -33,6 +33,7 @@ import { SECTION_COLORS } from '../../theme/colors';
 import { formatNucleusDurationDisplay } from '../heatmap';
 import { collectionName } from '../../config/site';
 import { resolveLocalizedLabel } from '../localizedLabel';
+import { sanitizeHtml } from '../sanitizeHtml';
 import { isElementRadioactive, isElementWeaklyRadioactive } from './lookup';
 import { getElementSpectrumUrl } from './assets';
 import { getElementProductionCountries, getElementRadiacodeIsotope } from './detail';
@@ -76,12 +77,6 @@ const COUNTRY_FLAGS: Record<string, string> = {
 
 const EMPTY = '----';
 
-const HTML_TAG = /<\/?[a-z][\s\S]*?>/i;
-
-function containsHtml(value: string): boolean {
-  return HTML_TAG.test(value);
-}
-
 function fmt(value: string | number | null | undefined): string {
   if (value === null || value === undefined || value === '') return EMPTY;
   return String(value);
@@ -114,11 +109,11 @@ function pickDebyeTemp(values: string[], index: number): string | undefined {
 
 function prop(label: string, value: string, html?: boolean): DetailProp {
   const empty = !value || value === EMPTY;
-  const rendered = empty ? EMPTY : value;
+  const rendered = empty ? EMPTY : html === true ? sanitizeHtml(value) : value;
   return {
     label,
     value: rendered,
-    html: html ?? (!empty && containsHtml(rendered)),
+    html: html ?? false,
     empty,
   };
 }
