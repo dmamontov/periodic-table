@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useStorage } from '@vueuse/core';
 import type { Element } from '../../typings/element/element';
@@ -16,12 +16,11 @@ import {
 import type { HeatmapId } from '../../typings/heatmap';
 import { useSeo } from '../../hooks/useSeo';
 import { useLocale } from '../../locales';
+import ElementSidebar from '../element/ElementSidebar.vue';
 import ElementCell from './ElementCell.vue';
 import EmptyCell from './EmptyCell.vue';
 import TableFilters from './TableFilters.vue';
 import HeatmapSelector from './HeatmapSelector.vue';
-
-const ElementSidebar = defineAsyncComponent(() => import('../element/ElementSidebar.vue'));
 
 const route = useRoute();
 const router = useRouter();
