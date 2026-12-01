@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { GhsDisplayItem } from '../../types/element/ghs';
+import type { GhsDisplayItem } from '../../typings/element/ghs';
 import GhsPictogram from './GhsPictogram.vue';
 
 defineProps<{

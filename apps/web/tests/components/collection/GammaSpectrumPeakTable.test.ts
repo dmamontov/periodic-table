@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import GammaSpectrumPeakTable from '../../../src/components/collection/GammaSpectrumPeakTable.vue';
-import type { CollectionSpectrumData } from '../../../src/types/collection/spectrum';
+import type { CollectionSpectrumData } from '../../../src/typings/collection/spectrum';
 import type * as PeakAreaModule from '../../../src/utils/collection/peakArea';
 import type { PeakAreaResult } from '../../../src/utils/collection/peakArea';
 import { localeMessages } from '../../../src/locales';

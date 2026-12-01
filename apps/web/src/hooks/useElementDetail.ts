@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue';
-import type { Element } from '../types/element/element';
+import type { Element } from '../typings/element/element';
 import { getElementDetail } from '../utils/element/detail';
 
 export function useElementDetail(element: Ref<Element | null>) {

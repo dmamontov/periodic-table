@@ -1,4 +1,4 @@
-import type { Element } from '../../types/element/element';
+import type { Element } from '../../typings/element/element';
 import { elements, mainElements } from '../../catalog/elements';
 
 export function getTopRowByCol(): Map<number, number> {

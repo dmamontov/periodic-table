@@ -2,7 +2,7 @@ import { registerSW } from 'virtual:pwa-register';
 
 const UPDATE_INTERVAL_MS = 5 * 60 * 1000;
 
-export function initPwaUpdates(): void {
+export function setupPwa(): void {
   registerSW({
     immediate: true,
     onRegisteredSW(_swUrl, registration) {

@@ -1,4 +1,4 @@
-import type { Element } from '../../src/types/element/element';
+import type { Element } from '../../src/typings/element/element';
 
 /** Synthetic elements for component tests. */
 export const MOCK_ELEMENTS: Element[] = [

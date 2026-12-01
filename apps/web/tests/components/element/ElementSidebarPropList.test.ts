@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import ElementSidebarPropList from '../../../src/components/element/ElementSidebarPropList.vue';
-import type { DetailSection } from '../../../src/types/element/section';
-import type { Element } from '../../../src/types/element/element';
+import type { DetailSection } from '../../../src/typings/element/section';
+import type { Element } from '../../../src/typings/element/element';
 import type { OxidationStateRows } from '../../../src/utils/element/detailSections';
 import { mountComponent } from '../../helpers/mountComponent';
 

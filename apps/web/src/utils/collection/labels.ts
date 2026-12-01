@@ -9,7 +9,7 @@ import type {
   ElementCollectionPurity,
   ElementCollectionWeight,
   ManufactureDateRange,
-} from '../../types/collection/collection';
+} from '../../typings/collection/collection';
 
 const DICTS = {
   sampleStates: sampleStateLabels,

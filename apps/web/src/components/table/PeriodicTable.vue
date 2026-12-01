@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import type { Element } from '../../types/element/element';
+import type { Element } from '../../typings/element/element';
 import { actinides, allCategories, fBlockElements, lanthanides, mainElements } from '../../catalog/elements';
 import { getElementBySymbol, getElementRouteSymbol } from '../../utils/element/lookup';
 import { getElementPeriod, getTopRowByCol, isColumnHead } from '../../utils/element/layout';
@@ -12,9 +12,9 @@ import {
   formatUnitLabel,
   getHeatmapIntensity,
 } from '../../utils/heatmap';
-import type { HeatmapId } from '../../types/heatmap';
+import type { HeatmapId } from '../../typings/heatmap';
 import { readStorage, writeStorage } from '../../utils/storage';
-import { useSeo } from '../../composables/useSeo';
+import { useSeo } from '../../hooks/useSeo';
 import { useLocale } from '../../locales';
 import ElementCell from './ElementCell.vue';
 import EmptyCell from './EmptyCell.vue';

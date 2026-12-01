@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import HeatmapSelector from '../../../src/components/table/HeatmapSelector.vue';
-import type { HeatmapId } from '../../../src/types/heatmap';
+import type { HeatmapId } from '../../../src/typings/heatmap';
 import { mountComponent } from '../../helpers/mountComponent';
 
 // src/utils/heatmap.ts (imported by HeatmapSelector) eagerly precomputes datasets from `elements`/

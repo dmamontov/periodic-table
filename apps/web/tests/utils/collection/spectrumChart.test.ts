@@ -6,8 +6,8 @@ import {
   formatSpectrumDurationLabel,
   SPECTRUM_SMOOTHING_DEFAULT,
 } from '../../../src/utils/collection/spectrumChart';
-import type { CollectionSpectrumData } from '../../../src/types/collection/spectrum';
-import type { SpectrumAnnotation } from '../../../src/types/collection/collection';
+import type { CollectionSpectrumData } from '../../../src/typings/collection/spectrum';
+import type { SpectrumAnnotation } from '../../../src/typings/collection/collection';
 
 const LINEAR_CALIBRATION: [number, number, number] = [0, 1, 0];
 

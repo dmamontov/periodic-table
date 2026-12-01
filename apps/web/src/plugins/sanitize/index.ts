@@ -13,7 +13,7 @@ const ALLOWED_ATTR = ['class'];
  * call site can forget it: any string reaching v-dompurify-html is stripped
  * to the allowlist regardless of where it was built.
  */
-export function installSanitizeHtml(app: App): void {
+export function setupSanitizeHtml(app: App): void {
   app.use(VueDOMPurifyHTML, {
     default: { ALLOWED_TAGS, ALLOWED_ATTR },
   });

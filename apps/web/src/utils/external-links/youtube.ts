@@ -1,5 +1,5 @@
 import type { Locale } from '../../locales/types';
-import type { ElementDetail } from '../../types/element/detail';
+import type { ElementDetail } from '../../typings/element/detail';
 import { localeMessages } from '../../locales';
 import { storedElementDetails } from '../../catalog/elements';
 import { getSymbolByNumber } from '../element/lookup';

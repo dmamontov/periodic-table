@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue';
-import { useModalFocusTrap } from '../../composables/useModalFocusTrap';
+import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
 import { useLocale } from '../../locales';
-import type { Element } from '../../types/element/element';
-import type { ElementCollectionHistoryEntry, SpectrumAnnotation } from '../../types/collection/collection';
+import type { Element } from '../../typings/element/element';
+import type { ElementCollectionHistoryEntry, SpectrumAnnotation } from '../../typings/collection/collection';
 import {
   formatCollectionAcquiredDate,
   formatCollectionManufactureDate,

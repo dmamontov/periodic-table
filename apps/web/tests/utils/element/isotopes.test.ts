@@ -9,7 +9,7 @@ import {
 import { storedElementDetails } from '../../../src/catalog/elements';
 import { getSymbolByNumber } from '../../../src/utils/element/lookup';
 import { localeMessages } from '../../../src/locales';
-import type { ElementCollectionDecayParent } from '../../../src/types/collection/collection';
+import type { ElementCollectionDecayParent } from '../../../src/typings/collection/collection';
 
 function numberForSymbol(symbol: string): number {
   for (let n = 1; n <= 118; n++) {

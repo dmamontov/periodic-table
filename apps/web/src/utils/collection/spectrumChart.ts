@@ -1,5 +1,5 @@
-import type { CollectionSpectrumData, GammaSpectrumChartData } from '../../types/collection/spectrum';
-import type { SpectrumAnnotation } from '../../types/collection/collection';
+import type { CollectionSpectrumData, GammaSpectrumChartData } from '../../typings/collection/spectrum';
+import type { SpectrumAnnotation } from '../../typings/collection/collection';
 import { toIntlLocale } from '../intlLocale';
 
 const CHART_WIDTH = 640;

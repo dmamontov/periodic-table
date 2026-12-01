@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, toRef, useTemplateRef, watch } from 'vue';
-import type { Element } from '../../types/element/element';
-import type { DetailSection } from '../../types/element/section';
+import type { Element } from '../../typings/element/element';
+import type { DetailSection } from '../../typings/element/section';
 import { useLocale } from '../../locales';
 import { useTheme } from '../../theme';
 import { COLLECTION_COLOR, RADIOACTIVE_COLOR, WEAK_RADIOACTIVE_COLOR } from '../../theme/colors';
-import { useElementDetail } from '../../composables/useElementDetail';
+import { useElementDetail } from '../../hooks/useElementDetail';
 import { getElementImageUrl, getGridStructureImageUrlByNum, hasElementImage } from '../../utils/element/assets';
 import { getElementRouteSymbol, isElementRadioactive, isElementWeaklyRadioactive } from '../../utils/element/lookup';
 import { siteTitle, siteUrl } from '../../config/site';

@@ -1,6 +1,6 @@
 import { catalog } from '../../catalog/current';
 import { MediaKind } from '../../gen/catalog/v1/catalog_pb';
-import type { CollectionSpectrumData } from '../../types/collection/spectrum';
+import type { CollectionSpectrumData } from '../../typings/collection/spectrum';
 import { parseSpectrumXml } from '../../catalog/spectrumXml';
 
 const prefix = `${MediaKind.GAMMA_SPECTRUM}:`;

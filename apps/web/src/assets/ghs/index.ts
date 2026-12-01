@@ -1,4 +1,4 @@
-import type { GhsPictogramId } from '../../types/element/ghs';
+import type { GhsPictogramId } from '../../typings/element/ghs';
 import acuteToxicity from './acuteToxicity.svg';
 import compressedGas from './compressedGas.svg';
 import corrosive from './corrosive.svg';

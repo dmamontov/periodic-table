@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { GammaSpectrumChartData } from '../../types/collection/spectrum';
+import type { GammaSpectrumChartData } from '../../typings/collection/spectrum';
 
 defineProps<{
   chart: GammaSpectrumChartData;

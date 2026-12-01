@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
-import type { CollectionSpectrumData } from '../../src/types/collection/spectrum';
-import type { SpectrumAnnotation } from '../../src/types/collection/collection';
+import type { CollectionSpectrumData } from '../../src/typings/collection/spectrum';
+import type { SpectrumAnnotation } from '../../src/typings/collection/collection';
 
 vi.mock('../../src/catalog/elements', () => ({
   collectionSpectrumFilenames: {
@@ -26,7 +26,7 @@ vi.mock('../../src/utils/collection/spectrumChart', () => ({
   formatSpectrumCpsLabel: vi.fn(() => 'CPS'),
 }));
 
-const { useSpectrumDisplay } = await import('../../src/composables/useSpectrumDisplay');
+const { useSpectrumDisplay } = await import('../../src/hooks/useSpectrumDisplay');
 const spectrumChart = await import('../../src/utils/collection/spectrumChart');
 
 const SPECTRUM = { channels: [] } as unknown as CollectionSpectrumData;

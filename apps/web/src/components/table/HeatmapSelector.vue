@@ -7,7 +7,7 @@ import {
   formatUnitLabel,
   getHeatmapDataset,
 } from '../../utils/heatmap';
-import type { HeatmapGroupId, HeatmapId } from '../../types/heatmap';
+import type { HeatmapGroupId, HeatmapId } from '../../typings/heatmap';
 import { useLocale } from '../../locales';
 
 const selectedHeatmap = defineModel<HeatmapId | null>('selectedHeatmap', { default: null });

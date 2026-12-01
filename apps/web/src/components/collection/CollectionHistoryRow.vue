@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue';
 import ElementCollectionHistoryModal from '../element/ElementCollectionHistoryModal.vue';
-import type { Element } from '../../types/element/element';
+import type { Element } from '../../typings/element/element';
 import { useLocale } from '../../locales';
-import { useDismissibleTooltip } from '../../composables/useDismissibleTooltip';
+import { useDismissibleTooltip } from '../../hooks/useDismissibleTooltip';
 import { WISHLIST_UPGRADE_COLOR } from '../../theme/colors';
 import AppIcon from '../common/AppIcon.vue';
 import TooltipBubble from '../common/TooltipBubble.vue';

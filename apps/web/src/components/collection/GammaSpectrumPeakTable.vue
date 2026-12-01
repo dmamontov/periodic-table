@@ -9,8 +9,8 @@ import {
   formatWithUncertainty,
   type PeakAreaResult,
 } from '../../utils/collection/peakArea';
-import type { CollectionSpectrumData } from '../../types/collection/spectrum';
-import type { SpectrumAnnotation } from '../../types/collection/collection';
+import type { CollectionSpectrumData } from '../../typings/collection/spectrum';
+import type { SpectrumAnnotation } from '../../typings/collection/collection';
 
 const WEAK_SIGNIFICANCE = 3;
 

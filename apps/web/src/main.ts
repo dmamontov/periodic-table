@@ -1,11 +1,14 @@
-import './style.css';
+import './styles/index.css';
 import { initializeCatalog } from './catalog/current';
 import { catalogClient } from './catalog/network';
 import { fetchCatalog, readOfflineCatalog, synchronizeCatalog } from './catalog/offline';
-import { initPwaUpdates } from './pwa';
+// import from the plugins/pwa subfolder, not the plugins barrel: the barrel
+// pulls router/locale, whose catalog consumers evaluate before initializeCatalog
+// captures the real catalog. app/index.ts is the only barrel consumer.
+import { setupPwa } from './plugins/pwa';
 
 async function start() {
-  initPwaUpdates();
+  setupPwa();
   const root = document.documentElement;
   const offline = await readOfflineCatalog().catch(() => null);
   const online = async () => {
@@ -15,7 +18,8 @@ async function start() {
   const catalog = offline ?? (await online());
 
   initializeCatalog(catalog);
-  await import('./mount');
+  const { setupApp } = await import('./app');
+  setupApp();
 
   if (offline) root.dataset.offline = 'ready';
   let syncing = false;

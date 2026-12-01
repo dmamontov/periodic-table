@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import ElementSidebarGridSection from '../../../src/components/element/ElementSidebarGridSection.vue';
-import type { DetailSection } from '../../../src/types/element/section';
+import type { DetailSection } from '../../../src/typings/element/section';
 import { mountComponent } from '../../helpers/mountComponent';
 
 function section(items: DetailSection['items']): DetailSection {

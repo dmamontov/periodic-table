@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { computed, type Ref } from 'vue';
 import CollectionGammaSpectrum from '../../../src/components/collection/CollectionGammaSpectrum.vue';
-import type { CollectionSpectrumData } from '../../../src/types/collection/spectrum';
+import type { CollectionSpectrumData } from '../../../src/typings/collection/spectrum';
 import type * as PeakAreaModule from '../../../src/utils/collection/peakArea';
 import { localeMessages } from '../../../src/locales';
 import { mountComponent } from '../../helpers/mountComponent';
@@ -122,7 +122,7 @@ vi.mock('../../../src/utils/collection/peakArea', async (importOriginal) => ({
     })),
 }));
 
-vi.mock('../../../src/composables/useSpectrumDisplay', () => ({
+vi.mock('../../../src/hooks/useSpectrumDisplay', () => ({
   useSpectrumDisplay: (
     data: Ref<CollectionSpectrumData | null>,
     spectrumId: Ref<string | undefined>,

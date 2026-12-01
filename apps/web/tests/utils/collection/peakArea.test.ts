@@ -6,7 +6,7 @@ import {
   peakFwhm,
   solveNormalEquations,
 } from '../../../src/utils/collection/peakArea';
-import type { CollectionSpectrumData } from '../../../src/types/collection/spectrum';
+import type { CollectionSpectrumData } from '../../../src/typings/collection/spectrum';
 
 const CHANNELS = 400;
 

@@ -10,8 +10,8 @@ import {
   formatSpectrumDurationLabel,
   type SpectrumYScale,
 } from '../utils/collection/spectrumChart';
-import type { CollectionSpectrumData } from '../types/collection/spectrum';
-import type { SpectrumAnnotation } from '../types/collection/collection';
+import type { CollectionSpectrumData } from '../typings/collection/spectrum';
+import type { SpectrumAnnotation } from '../typings/collection/collection';
 
 /** Derives chart/caption/label/download data for a fetched spectrum — shared by CollectionGammaSpectrum's inline card and its zoom modal, which each fetch their own `CollectionSpectrumData` but derive it identically. */
 export function useSpectrumDisplay(

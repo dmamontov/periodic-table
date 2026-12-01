@@ -1,6 +1,6 @@
 import type { LocaleMessages } from '../../locales/types';
 import type { Locale } from '../../locales/types';
-import type { Element } from '../../types/element/element';
+import type { Element } from '../../typings/element/element';
 import type {
   Additional,
   AggregationState,
@@ -16,8 +16,8 @@ import type {
   Reactivity,
   SampleColor,
   Thermo,
-} from '../../types/element/detail';
-import type { DetailProp, DetailSection } from '../../types/element/section';
+} from '../../typings/element/detail';
+import type { DetailProp, DetailSection } from '../../typings/element/section';
 import { getRadiacodeIsotopeUrl } from '../external-links/radiacode';
 import {
   resolveCollectionLabel,

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import TooltipBubble from '../../../src/components/common/TooltipBubble.vue';
-import { useDismissibleTooltip } from '../../../src/composables/useDismissibleTooltip';
+import { useDismissibleTooltip } from '../../../src/hooks/useDismissibleTooltip';
 import { withSetup } from '../../helpers/withSetup';
 
 afterEach(() => {

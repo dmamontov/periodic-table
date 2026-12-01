@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Element } from '../../../src/types/element/element';
+import type { Element } from '../../../src/typings/element/element';
 
 const H: Element = {
   number: 1,

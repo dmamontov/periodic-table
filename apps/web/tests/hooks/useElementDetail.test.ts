@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
-import type { Element } from '../../src/types/element/element';
-import type { ElementDetail } from '../../src/types/element/detail';
+import type { Element } from '../../src/typings/element/element';
+import type { ElementDetail } from '../../src/typings/element/detail';
 
 vi.mock('../../src/utils/element/detail', () => ({
   getElementDetail: vi.fn((number: number) => (number === 1 ? ({ symbol: 'H' } as ElementDetail) : null)),
 }));
 
-const { useElementDetail } = await import('../../src/composables/useElementDetail');
+const { useElementDetail } = await import('../../src/hooks/useElementDetail');
 
 const HYDROGEN = { number: 1, symbol: 'H' } as Element;
 const UNKNOWN = { number: 999, symbol: 'Xx' } as Element;

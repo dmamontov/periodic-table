@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue';
 import { useLocale } from '../../locales';
-import type { Element } from '../../types/element/element';
-import type { DetailSection } from '../../types/element/section';
+import type { Element } from '../../typings/element/element';
+import type { DetailSection } from '../../typings/element/section';
 import type { OxidationStateRows } from '../../utils/element/detailSections';
-import { useHoverAnchoredTooltip } from '../../composables/useHoverAnchoredTooltip';
+import { useHoverAnchoredTooltip } from '../../hooks/useHoverAnchoredTooltip';
 import CollectionGammaSpectrum from '../collection/CollectionGammaSpectrum.vue';
 import ElementMiniTable from '../table/ElementMiniTable.vue';
 import TooltipBubble from '../common/TooltipBubble.vue';

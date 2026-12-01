@@ -1,4 +1,4 @@
-import type { CategoryId } from '../../types/element/category';
+import type { CategoryId } from '../../typings/element/category';
 import { allCategories, elements } from '../../catalog/elements';
 import { isElementRadioactive, isElementWeaklyRadioactive } from '../element/lookup';
 

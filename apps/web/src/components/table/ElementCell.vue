@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { Element } from '../../types/element/element';
+import type { Element } from '../../typings/element/element';
 import { getCellBorderRadius, getElementPeriod } from '../../utils/element/layout';
 import { isElementRadioactive, isElementWeaklyRadioactive } from '../../utils/element/lookup';
 import { intensityToBrightness } from '../../utils/heatmap';

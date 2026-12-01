@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { GhsPictogramId } from '../../types/element/ghs';
+import type { GhsPictogramId } from '../../typings/element/ghs';
 import { ghsPictogramSources } from '../../assets/ghs';
 
 defineProps<{
