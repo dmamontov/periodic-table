@@ -1,32 +1,40 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
+
 defineProps<{
   title: string;
   accentColor?: string;
 }>();
 
 const collapsed = defineModel<boolean>('collapsed', { required: true });
+
+const open = computed({
+  get: () => !collapsed.value,
+  set: (value: boolean) => {
+    collapsed.value = !value;
+  },
+});
 </script>
 
 <template>
-  <section class="collapsible-section" :class="{ 'collapsible-section--collapsed': collapsed }">
-    <div class="collapsible-section__header">
-      <button
-        type="button"
-        class="collapsible-section__title"
-        :style="{ borderColor: accentColor }"
-        :aria-expanded="!collapsed"
-        @click="collapsed = !collapsed"
-      >
-        <span>{{ title }}</span>
-        <span class="collapsible-section__chevron" aria-hidden="true" />
-      </button>
-      <slot name="action" />
-    </div>
+  <CollapsibleRoot v-model:open="open" as-child>
+    <section class="collapsible-section" :class="{ 'collapsible-section--collapsed': collapsed }">
+      <div class="collapsible-section__header">
+        <CollapsibleTrigger as-child>
+          <button type="button" class="collapsible-section__title" :style="{ borderColor: accentColor }">
+            <span>{{ title }}</span>
+            <span class="collapsible-section__chevron" aria-hidden="true" />
+          </button>
+        </CollapsibleTrigger>
+        <slot name="action" />
+      </div>
 
-    <div v-show="!collapsed" class="collapsible-section__body">
-      <slot />
-    </div>
-  </section>
+      <CollapsibleContent force-mount v-show="!collapsed" class="collapsible-section__body">
+        <slot />
+      </CollapsibleContent>
+    </section>
+  </CollapsibleRoot>
 </template>
 
 <style scoped>
