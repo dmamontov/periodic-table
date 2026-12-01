@@ -83,15 +83,18 @@ services:
       retries: 15
 
   s3:
-    image: bitnamilegacy/minio:2025.7.23-debian-12-r5
+    # bitnami-зеркало, так как официальный MinIO community заархивирован (Docker Hub-образы
+    # удалены, dl.min.io закрыт) и cgr.dev/chainguard недоступен из РФ. Дайджест пинует тег.
+    image: ${MINIO_IMAGE:-bitnamilegacy/minio@sha256:6dabb4a2088c9a79908de3bc05f4586c23ad2182c8908e7e3acbf61c1467fb20}
     environment:
       MINIO_ROOT_USER: catalog-admin
       MINIO_ROOT_PASSWORD: local-minio-admin-password
     volumes:
+      # Путь образа bitnami (uid 1001); том от предыдущей раскладки (/data) останется пустым.
       - miniodata:/bitnami/minio/data
 
   s3-init:
-    image: bitnamilegacy/minio-client:2025.7.21-debian-12-r3
+    image: ${MINIO_CLIENT_IMAGE:-bitnamilegacy/minio-client@sha256:73bd39f7899a0cef12b8dd5df13aa93a3ed1aaa44236542442e9ac76819ac158}
     entrypoint: ["/bin/sh", "/run/configs/minio-init.sh"]
     environment:
       <<: *s3-client

@@ -362,7 +362,7 @@ describe('CollectionPanel', () => {
     expect(xxRow.find('.element-spectrum-heading__name').text()).toBe(''); // untranslated symbol falls back to empty name
   });
 
-  it('sanitizes origin html built for spectrum cards and wishlist rows', async () => {
+  it('renders sanitized origin html for spectrum cards and wishlist rows', async () => {
     // The panel reads the shared ELEMENTS/WISHLIST fixtures, so this test edits copies of the two
     // fields it needs and restores them in a finally block: it stays green (and leaves the fixtures
     // untouched) even if it runs before resetFixtures ever saw these values or fails midway.
@@ -377,11 +377,11 @@ describe('CollectionPanel', () => {
     poWishlistEntry.isotope = '209<script>alert(1)</script>';
 
     try {
-      const { wrapper } = await mountPanel();
+      await mountPanel();
 
       // fe-current is the first spectrum card: the decay chain survives as legitimate sup markup,
-      // the injected script and img payloads are stripped.
-      const feOrigin = wrapper.findAllComponents(CollectionGammaSpectrum)[0]!.props('originHtml') as string;
+      // the injected script and img payloads are stripped by the v-dompurify-html directive at render.
+      const feOrigin = body().find('.collection-spectrum-card .element-spectrum-heading__origin').html();
       expect(feOrigin).toContain('<sup class="collection-isotope-mass">56</sup>Mn');
       expect(feOrigin).toContain('<sup class="collection-isotope-mass">56</sup>Fe');
       expect(feOrigin).not.toContain('<script>');

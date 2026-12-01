@@ -30,6 +30,22 @@ describe('ElementSpectrumHeading', () => {
     expect(wrapper.find('.element-spectrum-heading__sample').text()).toBe('Ampoule');
   });
 
+  it('strips scripts and event handlers from the origin html at the render boundary', () => {
+    // The origin html may be built without sanitization upstream (e.g. ElementSidebar passes it
+    // straight through), so the directive is the enforcement point for this untrusted string.
+    const wrapper = mountComponent(ElementSpectrumHeading, {
+      props: {
+        ...BASE_PROPS,
+        originHtml: '<sup class="collection-isotope-mass">56</sup>Fe<img src=x onerror=alert(1)>',
+      },
+    });
+
+    const origin = wrapper.find('.element-spectrum-heading__origin');
+    expect(origin.find('sup').text()).toBe('56');
+    expect(origin.find('img').exists()).toBe(false);
+    expect(origin.html()).not.toContain('onerror');
+  });
+
   it('shows the current-color dot, and no badge, for the current sample', () => {
     const wrapper = mountComponent(ElementSpectrumHeading, { props: { ...BASE_PROPS, isCurrent: true } });
     const dot = wrapper.find('.element-spectrum-heading__retained-dot');

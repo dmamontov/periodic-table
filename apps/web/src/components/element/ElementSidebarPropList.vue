@@ -90,7 +90,7 @@ const {
             @click.stop="toggleColorTooltip($event, c.label)"
           />
         </div>
-        <span v-else-if="item.html" class="element-sidebar__prop-value" v-html="item.value" />
+        <span v-else-if="item.html" class="element-sidebar__prop-value" v-dompurify-html="item.value" />
         <a
           v-else-if="item.href"
           :href="item.href"

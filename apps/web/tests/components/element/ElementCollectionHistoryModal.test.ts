@@ -246,11 +246,6 @@ describe('ElementCollectionHistoryModal', () => {
       expect(html).not.toContain('<script>');
       expect(html).not.toContain('onerror');
     }
-
-    const originHtml = wrapper.findComponent({ name: 'CollectionGammaSpectrum' }).props('originHtml') as string;
-    expect(originHtml).toContain('<sup class="collection-isotope-mass">238</sup>U');
-    expect(originHtml).not.toContain('<script>');
-    expect(originHtml).not.toContain('onerror');
   });
 
   it('passes spectrum data and sibling indices to CollectionGammaSpectrum for entries with a spectrum id', async () => {

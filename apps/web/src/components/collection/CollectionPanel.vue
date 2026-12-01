@@ -12,7 +12,6 @@ import {
 import { elements, wishlist } from '../../catalog/elements';
 import { getElementRouteSymbol } from '../../utils/element/lookup';
 import { formatSpectrumOriginHtml } from '../../utils/element/isotopes';
-import { sanitizeHtml } from '../../utils/sanitizeHtml';
 import type { Element } from '../../types/element/element';
 import type {
   ElementCollection,
@@ -66,7 +65,7 @@ function buildSpectrumEntry(
   spectrum: ElementCollectionSpectrum,
   status: SpectrumEntryStatus,
 ) {
-  const originHtml = sanitizeHtml(formatSpectrumOriginHtml(el.symbol, radioactive?.isotope, radioactive?.decayParent));
+  const originHtml = formatSpectrumOriginHtml(el.symbol, radioactive?.isotope, radioactive?.decayParent);
   return {
     symbol: el.symbol,
     routeSymbol: getElementRouteSymbol(el.symbol),
@@ -198,7 +197,7 @@ const wishlistElements = computed(() =>
     const entries = wishlist[el.symbol];
     if (!entries?.length) return [];
     return entries.map((entry, index) => {
-      const originHtml = sanitizeHtml(formatSpectrumOriginHtml(el.symbol, entry.isotope, entry.decayParent));
+      const originHtml = formatSpectrumOriginHtml(el.symbol, entry.isotope, entry.decayParent);
       return {
         key: `${el.symbol}-${index}`,
         symbol: el.symbol,

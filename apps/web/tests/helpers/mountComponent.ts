@@ -2,14 +2,15 @@ import { mount, type ComponentMountingOptions } from '@vue/test-utils';
 import type { Component } from 'vue';
 import { installLocale } from '../../src/locales';
 import { installTheme } from '../../src/theme';
+import { installSanitizeHtml } from '../../src/sanitize';
 
-/** Mounts a component with the same locale/theme providers main.ts installs on the real app, since most components read text/theme via useLocale/useTheme. */
+/** Mounts a component with the same locale/theme/sanitize providers main.ts installs on the real app, since most components read text/theme via useLocale/useTheme and HTML props render through v-dompurify-html. */
 export function mountComponent<T extends Component>(component: T, options: ComponentMountingOptions<T> = {}) {
   return mount(component, {
     ...options,
     global: {
       ...options.global,
-      plugins: [installLocale, installTheme, ...(options.global?.plugins ?? [])],
+      plugins: [installLocale, installTheme, installSanitizeHtml, ...(options.global?.plugins ?? [])],
     },
   });
 }

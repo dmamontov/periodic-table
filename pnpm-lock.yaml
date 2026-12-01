@@ -28,15 +28,15 @@ importers:
       '@unhead/vue':
         specifier: 3.3.1
         version: 3.3.1(@oxc-project/types@0.133.0)(esbuild@0.28.2)(lightningcss@1.32.0)(rolldown@1.0.3)(rollup@4.62.2)(vite@8.0.16(@types/node@24.13.2)(esbuild@0.28.2)(terser@5.48.0)(tsx@4.23.11))(vue@3.5.38(typescript@6.0.3))
-      dompurify:
-        specifier: 3.5.0
-        version: 3.5.0
       idb:
         specifier: 8.0.3
         version: 8.0.3
       vue:
         specifier: 3.5.38
         version: 3.5.38(typescript@6.0.3)
+      vue-dompurify-html:
+        specifier: 5.3.0
+        version: 5.3.0(vue@3.5.38(typescript@6.0.3))
       vue-router:
         specifier: 4.6.4
         version: 4.6.4(vue@3.5.38(typescript@6.0.3))
@@ -3500,6 +3500,11 @@ packages:
 
   vue-component-type-helpers@3.3.11:
     resolution: {integrity: sha512-LwcxzeliO9fkQcpJG0PoX8X5kmAhKmH9wkpDLxNabwzkQ9Zeib2YVHwFV4pcWmMLfXVfjr/dSV+DaJ3cIPgSNA==, tarball: https://registry.npmjs.org/vue-component-type-helpers/-/vue-component-type-helpers-3.3.11.tgz}
+
+  vue-dompurify-html@5.3.0:
+    resolution: {integrity: sha512-HJQGBHbfSPcb6Mu97McdKbX7TqRHZa6Ji8OCpCNyuHca5QvQZ8IiuwghFPSO8OkSQfqXPNPKFMZdCOrnGGmOSQ==, tarball: https://registry.npmjs.org/vue-dompurify-html/-/vue-dompurify-html-5.3.0.tgz}
+    peerDependencies:
+      vue: ^3.4.36
 
   vue-eslint-parser@10.4.1:
     resolution: {integrity: sha512-Gk6gRDj0n/fkRa3C3l0bBheoBckUq/Rs0F/TvMWIS6nzzx67amAViMe9CkNgsP2tXyQONvGiHQESHwFtZ3aYDA==, tarball: https://registry.npmjs.org/vue-eslint-parser/-/vue-eslint-parser-10.4.1.tgz}
@@ -7156,6 +7161,11 @@ snapshots:
   vscode-uri@3.1.0: {}
 
   vue-component-type-helpers@3.3.11: {}
+
+  vue-dompurify-html@5.3.0(vue@3.5.38(typescript@6.0.3)):
+    dependencies:
+      dompurify: 3.5.0
+      vue: 3.5.38(typescript@6.0.3)
 
   vue-eslint-parser@10.4.1(eslint@9.39.4):
     dependencies:

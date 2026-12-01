@@ -33,7 +33,6 @@ import { SECTION_COLORS } from '../../theme/colors';
 import { formatNucleusDurationDisplay } from '../heatmap';
 import { collectionName } from '../../config/site';
 import { resolveLocalizedLabel } from '../localizedLabel';
-import { sanitizeHtml } from '../sanitizeHtml';
 import { isElementRadioactive, isElementWeaklyRadioactive } from './lookup';
 import { getElementSpectrumUrl } from './assets';
 import { getElementProductionCountries, getElementRadiacodeIsotope } from './detail';
@@ -109,10 +108,9 @@ function pickDebyeTemp(values: string[], index: number): string | undefined {
 
 function prop(label: string, value: string, html?: boolean): DetailProp {
   const empty = !value || value === EMPTY;
-  const rendered = empty ? EMPTY : html === true ? sanitizeHtml(value) : value;
   return {
     label,
-    value: rendered,
+    value: empty ? EMPTY : value,
     html: html ?? false,
     empty,
   };

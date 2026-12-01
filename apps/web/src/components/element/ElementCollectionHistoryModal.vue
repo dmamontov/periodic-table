@@ -15,7 +15,6 @@ import {
   resolveSourceType,
 } from '../../utils/collection/labels';
 import { formatDecayChainHtml, formatIsotopeHtml, formatSpectrumOriginHtml } from '../../utils/element/isotopes';
-import { sanitizeHtml } from '../../utils/sanitizeHtml';
 import { resolveLocalizedLabel, type LocalizedLabel } from '../../utils/localizedLabel';
 import CollectionGammaSpectrum from '../collection/CollectionGammaSpectrum.vue';
 import ElementSpectrumHeading from '../collection/ElementSpectrumHeading.vue';
@@ -93,7 +92,7 @@ function manufactureDateLabel(entry: TimelineEntry): string {
 }
 
 function isotopeHtml(entry: TimelineEntry): string {
-  return sanitizeHtml(formatIsotopeHtml(props.element.symbol, entry.radioactive?.isotope));
+  return formatIsotopeHtml(props.element.symbol, entry.radioactive?.isotope);
 }
 
 function sourceTypeLabel(entry: TimelineEntry): string {
@@ -102,15 +101,11 @@ function sourceTypeLabel(entry: TimelineEntry): string {
 }
 
 function decayChainHtml(entry: TimelineEntry): string {
-  return sanitizeHtml(
-    formatDecayChainHtml(props.element.symbol, entry.radioactive?.isotope, entry.radioactive?.decayParent),
-  );
+  return formatDecayChainHtml(props.element.symbol, entry.radioactive?.isotope, entry.radioactive?.decayParent);
 }
 
 function spectrumOriginHtml(entry: TimelineEntry): string {
-  return sanitizeHtml(
-    formatSpectrumOriginHtml(props.element.symbol, entry.radioactive?.isotope, entry.radioactive?.decayParent),
-  );
+  return formatSpectrumOriginHtml(props.element.symbol, entry.radioactive?.isotope, entry.radioactive?.decayParent);
 }
 
 function spectrumSampleLabel(entry: TimelineEntry): string {
@@ -283,7 +278,7 @@ useModalFocusTrap(isOpen, modalPanel, close);
                   <span class="collection-history-modal__fact-label">{{
                     messages.sidebar.props.collectionIsotope
                   }}</span>
-                  <span class="collection-history-modal__fact-value" v-html="isotopeHtml(entry)" />
+                  <span class="collection-history-modal__fact-value" v-dompurify-html="isotopeHtml(entry)" />
                 </li>
                 <li v-if="sourceTypeLabel(entry)" class="collection-history-modal__fact">
                   <span class="collection-history-modal__fact-label">{{
@@ -295,7 +290,7 @@ useModalFocusTrap(isOpen, modalPanel, close);
                   <span class="collection-history-modal__fact-label">{{
                     messages.sidebar.props.collectionDecayParent
                   }}</span>
-                  <span class="collection-history-modal__fact-value" v-html="decayChainHtml(entry)" />
+                  <span class="collection-history-modal__fact-value" v-dompurify-html="decayChainHtml(entry)" />
                 </li>
                 <li v-if="reasonLabel(entry)" class="collection-history-modal__fact">
                   <span class="collection-history-modal__fact-label">{{

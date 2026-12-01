@@ -17,7 +17,7 @@ defineProps<{
         :class="{ 'element-sidebar__prop--empty': item.empty }"
       >
         <span class="element-sidebar__prop-label">{{ item.label }}</span>
-        <span v-if="item.html" class="element-sidebar__prop-value" v-html="item.value" />
+        <span v-if="item.html" class="element-sidebar__prop-value" v-dompurify-html="item.value" />
         <span v-else class="element-sidebar__prop-value">{{ item.value }}</span>
       </li>
     </ul>
@@ -31,7 +31,7 @@ defineProps<{
       :class="{ 'element-sidebar__prop--empty': item.empty }"
     >
       <span class="element-sidebar__prop-label">{{ item.label }}</span>
-      <span v-if="item.html" class="element-sidebar__prop-value" v-html="item.value" />
+      <span v-if="item.html" class="element-sidebar__prop-value" v-dompurify-html="item.value" />
       <span v-else class="element-sidebar__prop-value">{{ item.value }}</span>
     </li>
   </ul>
