@@ -9,6 +9,7 @@ vi.mock('../../../src/catalog/elements', async () => {
   const { MOCK_ELEMENTS } = await import('../../helpers/elementFixtures');
   return {
     elements: MOCK_ELEMENTS,
+    storedElementDetails: {},
     getElementRouteSymbol: (symbol: string) => symbol.toLowerCase(),
   };
 });
