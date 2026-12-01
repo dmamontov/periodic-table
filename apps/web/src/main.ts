@@ -2,10 +2,10 @@ import './style.css';
 import { initializeCatalog } from './catalog/current';
 import { catalogClient } from './catalog/network';
 import { fetchCatalog, readOfflineCatalog, synchronizeCatalog } from './catalog/offline';
-import { initPwaUpdates } from './pwa';
+import { setupPwa } from './plugins';
 
 async function start() {
-  initPwaUpdates();
+  setupPwa();
   const root = document.documentElement;
   const offline = await readOfflineCatalog().catch(() => null);
   const online = async () => {
@@ -15,7 +15,8 @@ async function start() {
   const catalog = offline ?? (await online());
 
   initializeCatalog(catalog);
-  await import('./mount');
+  const { setupApp } = await import('./app');
+  setupApp();
 
   if (offline) root.dataset.offline = 'ready';
   let syncing = false;
