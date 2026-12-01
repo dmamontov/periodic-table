@@ -218,12 +218,14 @@ body {
   body {
     /* Disables double-tap zoom on iOS/Android PWA; pinch zoom still works */
     touch-action: manipulation;
+    overscroll-behavior-y: none;
   }
 }
 
 html.pwa-standalone,
 html.pwa-standalone body {
   touch-action: manipulation;
+  overscroll-behavior-y: none;
 }
 
 .pwa-status-bar {
