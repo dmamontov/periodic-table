@@ -25,9 +25,9 @@ describe('sanitizeHtml', () => {
   });
 
   it('keeps the remaining allowlisted tags sub, strong, span, i and em', () => {
-    expect(sanitizeHtml('<sub>3</sub>PO<sub>4</sub> и <strong>жирный</strong>, <span>обёртка</span>, <i>и</i> <em>эм</em>')).toBe(
-      '<sub>3</sub>PO<sub>4</sub> и <strong>жирный</strong>, <span>обёртка</span>, <i>и</i> <em>эм</em>',
-    );
+    expect(
+      sanitizeHtml('<sub>3</sub>PO<sub>4</sub> и <strong>жирный</strong>, <span>обёртка</span>, <i>и</i> <em>эм</em>'),
+    ).toBe('<sub>3</sub>PO<sub>4</sub> и <strong>жирный</strong>, <span>обёртка</span>, <i>и</i> <em>эм</em>');
   });
 
   it('unwraps tags that are not allowlisted, keeping their text', () => {
