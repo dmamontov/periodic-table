@@ -279,6 +279,20 @@ describe('buildElementSections', () => {
     expect(colorProp.colors![0]!.label).toBeUndefined();
   });
 
+  it('renders description containing markup as plain text without the html flag', () => {
+    const element = makeElement();
+    const detail: ElementDetail = {
+      ...FULL_DETAIL,
+      description: { ru: '<img src=x onerror=alert(1)>Описание', en: 'Description', zh: '描述' },
+    };
+    const sections = buildElementSections(detail, element, messages, 'Xenium', 'ru');
+    const description = sections.find((s) => s.id === 'description')!;
+    const item = description.items[0]!;
+    expect(item.html).toBe(false);
+    expect(item.value).toContain('<img');
+    expect(item.value).toContain('Описание');
+  });
+
   it('detects an HTML-bearing ionCharge value and marks it as html', () => {
     const element = makeElement({ symbol: 'Fe' });
     const sections = buildElementSections(FULL_DETAIL, element, messages, 'Xenium', 'ru');

@@ -362,6 +362,43 @@ describe('CollectionPanel', () => {
     expect(xxRow.find('.element-spectrum-heading__name').text()).toBe(''); // untranslated symbol falls back to empty name
   });
 
+  it('renders sanitized origin html for spectrum cards and wishlist rows', async () => {
+    // The panel reads the shared ELEMENTS/WISHLIST fixtures, so this test edits copies of the two
+    // fields it needs and restores them in a finally block: it stays green (and leaves the fixtures
+    // untouched) even if it runs before resetFixtures ever saw these values or fails midway.
+    const fe = ELEMENTS.find((el) => el.symbol === 'Fe')!;
+    const originalFeRadioactive = fe.collection!.radioactive;
+    const poWishlistEntry = WISHLIST.Po![0]!;
+    const originalPoIsotope = poWishlistEntry.isotope;
+    fe.collection!.radioactive = {
+      isotope: '56<img src=x onerror=alert(1)>',
+      decayParent: [{ symbol: 'Mn', isotope: '56<script>alert(1)</script>' }],
+    };
+    poWishlistEntry.isotope = '209<script>alert(1)</script>';
+
+    try {
+      await mountPanel();
+
+      // fe-current is the first spectrum card: the decay chain survives as legitimate sup markup,
+      // the injected script and img payloads are stripped by the v-dompurify-html directive at render.
+      const feOrigin = body().find('.collection-spectrum-card .element-spectrum-heading__origin').html();
+      expect(feOrigin).toContain('<sup class="collection-isotope-mass">56</sup>Mn');
+      expect(feOrigin).toContain('<sup class="collection-isotope-mass">56</sup>Fe');
+      expect(feOrigin).not.toContain('<script>');
+      expect(feOrigin).not.toContain('onerror');
+
+      const poRow = body()
+        .findAll('.collection-wishlist-row')
+        .find((r) => r.find('.element-spectrum-heading__symbol').text() === 'Po')!;
+      const poOrigin = poRow.find('.element-spectrum-heading__origin').html();
+      expect(poOrigin).toContain('<sup class="collection-isotope-mass">209</sup>Po');
+      expect(poOrigin).not.toContain('<script>');
+    } finally {
+      fe.collection!.radioactive = originalFeRadioactive;
+      poWishlistEntry.isotope = originalPoIsotope;
+    }
+  });
+
   it('opens the element route when a wishlist row is clicked', async () => {
     const { router } = await mountPanel();
     const pushSpy = vi.spyOn(router, 'push');

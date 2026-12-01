@@ -70,7 +70,7 @@ const retainedLabel = computed(() =>
       </span>
     </div>
 
-    <span v-if="originHtml" class="element-spectrum-heading__origin" v-html="originHtml" />
+    <span v-if="originHtml" class="element-spectrum-heading__origin" v-dompurify-html="originHtml" />
     <span v-if="sampleLabel" class="element-spectrum-heading__sample">{{ sampleLabel }}</span>
   </div>
 </template>

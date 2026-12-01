@@ -83,31 +83,31 @@ services:
       retries: 15
 
   s3:
-    image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio@sha256:fdbc0d5b977a24ad86a8525f49c6bec64fe869742f92b9009957e67f80729ae4}
-    command: ["server", "/data"]
+    # bitnami-зеркало, так как официальный MinIO community заархивирован (Docker Hub-образы
+    # удалены, dl.min.io закрыт) и cgr.dev/chainguard недоступен из РФ. Дайджест пинует тег.
+    image: ${MINIO_IMAGE:-bitnamilegacy/minio@sha256:6dabb4a2088c9a79908de3bc05f4586c23ad2182c8908e7e3acbf61c1467fb20}
     environment:
       MINIO_ROOT_USER: catalog-admin
-      MINIO_ROOT_PASSWORD_FILE: /run/secrets/minio_root_password
-    configs:
-      - source: minio_root_password
-        target: /run/secrets/minio_root_password
+      MINIO_ROOT_PASSWORD: local-minio-admin-password
     volumes:
-      - miniodata:/data
+      # Путь образа bitnami (uid 1001); том от предыдущей раскладки (/data) останется пустым.
+      - miniodata:/bitnami/minio/data
 
   s3-init:
-    image: ${MINIO_CLIENT_IMAGE:-cgr.dev/chainguard/minio-client@sha256:ba4ced4e2873521c4207479389dedd4bb853bb8045eee79f053a1aeb477a796b}
+    image: ${MINIO_CLIENT_IMAGE:-bitnamilegacy/minio-client@sha256:73bd39f7899a0cef12b8dd5df13aa93a3ed1aaa44236542442e9ac76819ac158}
     entrypoint: ["/bin/sh", "/run/configs/minio-init.sh"]
     environment:
       <<: *s3-client
       MINIO_ROOT_USER: catalog-admin
+      MINIO_ROOT_PASSWORD: local-minio-admin-password
+      # mc в bitnami-образе лежит вне PATH
+      PATH: /opt/bitnami/minio-client/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     depends_on:
       s3:
         condition: service_started
     configs:
       - source: minio_init
         target: /run/configs/minio-init.sh
-      - source: minio_root_password
-        target: /run/secrets/minio_root_password
       - source: s3_reader
         target: /run/secrets/s3_reader
       - source: s3_writer
@@ -122,8 +122,6 @@ configs:
     content: local-catalog-reader
   minio_init:
     file: ../minio-init.sh
-  minio_root_password:
-    content: local-minio-admin-password
   s3_reader:
     content: |
       [default]

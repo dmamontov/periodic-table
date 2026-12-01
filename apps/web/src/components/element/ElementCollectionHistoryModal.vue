@@ -278,7 +278,7 @@ useModalFocusTrap(isOpen, modalPanel, close);
                   <span class="collection-history-modal__fact-label">{{
                     messages.sidebar.props.collectionIsotope
                   }}</span>
-                  <span class="collection-history-modal__fact-value" v-html="isotopeHtml(entry)" />
+                  <span class="collection-history-modal__fact-value" v-dompurify-html="isotopeHtml(entry)" />
                 </li>
                 <li v-if="sourceTypeLabel(entry)" class="collection-history-modal__fact">
                   <span class="collection-history-modal__fact-label">{{
@@ -290,7 +290,7 @@ useModalFocusTrap(isOpen, modalPanel, close);
                   <span class="collection-history-modal__fact-label">{{
                     messages.sidebar.props.collectionDecayParent
                   }}</span>
-                  <span class="collection-history-modal__fact-value" v-html="decayChainHtml(entry)" />
+                  <span class="collection-history-modal__fact-value" v-dompurify-html="decayChainHtml(entry)" />
                 </li>
                 <li v-if="reasonLabel(entry)" class="collection-history-modal__fact">
                   <span class="collection-history-modal__fact-label">{{

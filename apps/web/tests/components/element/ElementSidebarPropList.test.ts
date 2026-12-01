@@ -76,6 +76,27 @@ describe('ElementSidebarPropList', () => {
     expect(wrapper.findComponent({ name: 'ElementMiniTable' }).exists()).toBe(true);
   });
 
+  it('strips scripts and event handlers from an html item value at the render boundary', () => {
+    // detailSections passes html-bearing values verbatim; the v-dompurify-html directive
+    // is the enforcement point for anything an html-flagged item carries.
+    const wrapper = mountComponent(ElementSidebarPropList, {
+      ...baseProps({
+        section: section([
+          {
+            label: '',
+            value: '<sup class="collection-isotope-mass">56</sup>Fe<img src=x onerror=alert(1)>',
+            html: true,
+          },
+        ]),
+      }),
+    });
+
+    const value = wrapper.find('.element-sidebar__prop-value');
+    expect(value.find('sup').text()).toBe('56');
+    expect(value.find('img').exists()).toBe(false);
+    expect(value.html()).not.toContain('onerror');
+  });
+
   it('renders a country-map item via ElementProductionMap, passing mapped country objects', () => {
     const wrapper = mountComponent(ElementSidebarPropList, {
       ...baseProps({

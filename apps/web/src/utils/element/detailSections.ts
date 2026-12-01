@@ -76,12 +76,6 @@ const COUNTRY_FLAGS: Record<string, string> = {
 
 const EMPTY = '----';
 
-const HTML_TAG = /<\/?[a-z][\s\S]*?>/i;
-
-function containsHtml(value: string): boolean {
-  return HTML_TAG.test(value);
-}
-
 function fmt(value: string | number | null | undefined): string {
   if (value === null || value === undefined || value === '') return EMPTY;
   return String(value);
@@ -114,11 +108,10 @@ function pickDebyeTemp(values: string[], index: number): string | undefined {
 
 function prop(label: string, value: string, html?: boolean): DetailProp {
   const empty = !value || value === EMPTY;
-  const rendered = empty ? EMPTY : value;
   return {
     label,
-    value: rendered,
-    html: html ?? (!empty && containsHtml(rendered)),
+    value: empty ? EMPTY : value,
+    html: html ?? false,
     empty,
   };
 }
