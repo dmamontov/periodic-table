@@ -1,5 +1,4 @@
 import { createApp } from 'vue';
-import 'unfonts.css';
 import App from '../App.vue';
 import { setupRouter, setupHead, setupLocale, setupTheme, setupSanitizeHtml } from '../plugins';
 

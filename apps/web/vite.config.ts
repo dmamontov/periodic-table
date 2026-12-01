@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig, loadEnv } from 'vite';
 import vue from '@vitejs/plugin-vue';
-import Unfonts from 'unplugin-fonts/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { catalogRoutes, catalogServicePath } from './src/catalog/routes';
 
@@ -108,24 +107,6 @@ export default defineConfig(({ mode }) => {
         },
         devOptions: {
           enabled: false,
-        },
-      }),
-      Unfonts({
-        fontsource: {
-          families: [
-            {
-              name: 'PT Sans',
-              weights: [400, 700],
-              styles: ['normal'],
-              subset: 'cyrillic',
-            },
-            {
-              name: 'PT Sans',
-              weights: [400, 700],
-              styles: ['normal'],
-              subset: 'latin',
-            },
-          ],
         },
       }),
     ],
