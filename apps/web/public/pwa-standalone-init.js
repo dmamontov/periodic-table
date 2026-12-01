@@ -22,13 +22,47 @@
     var stop = function (e) {
       e.preventDefault()
     }
-    var onTouchMove = function (e) {
-      if (e.touches.length > 1) e.preventDefault()
-    }
     var lastTouch = null
+    var moveStart = null
+    var dragged = false
+    var multi = false
+    var onTouchStart = function (e) {
+      if (e.touches.length > 1) {
+        multi = true
+        return
+      }
+      var touch = e.touches[0]
+      if (!touch) return
+      moveStart = { x: touch.clientX, y: touch.clientY }
+      dragged = false
+    }
+    var onTouchMove = function (e) {
+      if (e.touches.length > 1) {
+        e.preventDefault()
+        lastTouch = null
+        multi = true
+        return
+      }
+      var touch = e.touches[0]
+      if (!touch || !moveStart || dragged) return
+      var dx = touch.clientX - moveStart.x
+      var dy = touch.clientY - moveStart.y
+      if (dx * dx + dy * dy > 100) {
+        dragged = true
+        lastTouch = null
+      }
+    }
     var onTouchEnd = function (e) {
       var touch = e.changedTouches[0]
       if (!touch) return
+      if (multi) {
+        if (e.touches.length === 0) {
+          multi = false
+          lastTouch = null
+        }
+        return
+      }
+      if (dragged) return
       var now = Date.now()
       if (lastTouch && now - lastTouch.time <= 300) {
         var dx = touch.clientX - lastTouch.x
@@ -44,6 +78,7 @@
     document.addEventListener('gesturestart', stop, { passive: false })
     document.addEventListener('gesturechange', stop, { passive: false })
     document.addEventListener('gestureend', stop, { passive: false })
+    document.addEventListener('touchstart', onTouchStart, { passive: true })
     document.addEventListener('touchmove', onTouchMove, { passive: false })
     document.addEventListener('touchend', onTouchEnd, { passive: false })
   } catch (e) {}
