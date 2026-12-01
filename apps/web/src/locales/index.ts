@@ -39,17 +39,12 @@ type LocaleContext = ReturnType<typeof createLocale>;
 const localeKey: InjectionKey<LocaleContext> = Symbol('locale');
 
 function createLocale() {
-  // The serializer rejects invalid stored values exactly like the previous readStorage validator.
-  // The old code wrote the locale on install via its immediate watch (overwriting even an invalid
-  // stored value); writeDefaults still seeds an absent key with the detected locale, the parity
-  // delta being that an invalid stored value now survives until the user changes the locale.
   const fallback = detectLocale(navigator.language);
   const locale = useStorage<Locale>(STORAGE_KEY, fallback, localStorage, {
     serializer: {
       read: (raw) => (isLocale(raw) ? raw : fallback),
       write: (value) => value,
     },
-    // Cross-tab locale sync never existed with the old writeStorage wiring, so keep it off.
     listenToStorageChanges: false,
   });
   const messages = computed(() => localeMessages[locale.value]);

@@ -6,8 +6,6 @@ import PillSwitcherGroup from '../../../src/components/common/PillSwitcherGroup.
 import { mountComponent } from '../../helpers/mountComponent';
 import { expectNoRekaWarnings, spyOnConsoleWarn } from '../../helpers/consoleWarnSpy';
 
-// ToggleGroupItem injects the ToggleGroupRoot context and throws without it, so the button is
-// always exercised inside the group wrapper it is used with.
 function mountButton(props: ComponentMountingOptions<typeof PillSwitcherButton>['props'], slotContent = 'RU') {
   return mountComponent(PillSwitcherGroup, {
     slots: { default: () => h(PillSwitcherButton, props, { default: () => slotContent }) },
@@ -36,8 +34,6 @@ describe('PillSwitcherButton', () => {
     const wrapper = mountButton({ active: false, ariaLabel: 'Russian' });
 
     const button = wrapper.find('button');
-    // The click updates reka's internal group model, but the rendered attributes must keep
-    // following the active prop, not that internal model.
     await button.trigger('click');
     expect(wrapper.findComponent(PillSwitcherButton).emitted('click')).toHaveLength(1);
     expect(button.attributes('aria-pressed')).toBe('false');

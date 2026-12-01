@@ -4,18 +4,11 @@ import InfoTooltip from '../../../src/components/common/InfoTooltip.vue';
 import { mountComponent } from '../../helpers/mountComponent';
 import { expectNoRekaWarnings, spyOnConsoleWarn } from '../../helpers/consoleWarnSpy';
 
-// Tests never unmount (VTU cannot cleanly unmount Teleported popper content), so every test must
-// end with the tooltip CLOSED: reka keeps a module-level dismissable-layer registry, and a layer
-// left registered by one test suppresses Escape/outside handling in the next one. VTU's default
-// Transition stub is kept: it tracks teleported slot changes given a macrotask flush.
 async function flush() {
-  // Two macrotasks: reka's delayed-open timer and popper settle across macrotasks.
   await new Promise((r) => setTimeout(r, 0));
   await new Promise((r) => setTimeout(r, 0));
 }
 
-// Harness mirrors the real consumers: a controlled open state the consumer toggles on click, with
-// hover/focus left to reka's trigger.
 const Harness = defineComponent({
   setup(_, { slots }) {
     const open = ref(false);
@@ -54,7 +47,6 @@ describe('InfoTooltip', () => {
     await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe('Iron');
 
-    // Ends closed: reka's dismissable-layer registry must not carry an open layer into the next test.
     await wrapper.find('[data-testid="trigger"]').trigger('click');
     await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();

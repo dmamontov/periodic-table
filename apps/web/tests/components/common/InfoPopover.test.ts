@@ -4,19 +4,11 @@ import InfoPopover from '../../../src/components/common/InfoPopover.vue';
 import { mountComponent } from '../../helpers/mountComponent';
 import { expectNoRekaWarnings, spyOnConsoleWarn } from '../../helpers/consoleWarnSpy';
 
-// Tests never unmount (VTU cannot cleanly unmount Teleported popper content), so every test must
-// end with the popover CLOSED: reka keeps a module-level dismissable-layer registry, and a layer
-// left registered by one test suppresses Escape/outside handling in the next one. VTU's default
-// Transition stub is kept: it tracks teleported slot changes given a macrotask flush.
 async function flush() {
-  // Two macrotasks: reka registers its outside-pointerdown listeners on a setTimeout(0) after the
-  // layer mounts, so one tick is not always enough for dismissal-related state to settle.
   await new Promise((r) => setTimeout(r, 0));
   await new Promise((r) => setTimeout(r, 0));
 }
 
-// Harness mirrors the real consumers: the trigger span carries only its own click concerns, while
-// hover handling and the click toggle live in InfoPopover.
 const Harness = defineComponent({
   setup() {
     const open = ref(false);
@@ -54,7 +46,6 @@ describe('InfoPopover', () => {
     expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe('Iron');
     expect(wrapper.find('[data-testid="trigger"]').attributes('aria-expanded')).toBe('true');
 
-    // Ends closed: reka's dismissable-layer registry must not carry an open layer into the next test.
     await wrapper.find('[data-testid="trigger"]').trigger('click');
     await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
@@ -108,7 +99,6 @@ describe('InfoPopover', () => {
     await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).not.toBeNull();
 
-    // Ends closed: reka's dismissable-layer registry must not carry an open layer into the next test.
     await trigger.trigger('click');
     await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
@@ -127,9 +117,6 @@ describe('InfoPopover', () => {
 
   it('closes once when the open trigger is pointerdowned and then clicked', async () => {
     const warnSpy = spyOnConsoleWarn();
-    // attachTo: the sequence under test is reka's document-level outside-dismiss plus the trigger's
-    // own click toggle, so the trigger must be connected for its pointerdown to reach the document
-    // (VTU's default container is detached, and detached events never reach document listeners).
     const wrapper = mountComponent(Harness, { attachTo: document.body });
     await flush();
     const trigger = wrapper.find('[data-testid="trigger"]');
@@ -137,9 +124,6 @@ describe('InfoPopover', () => {
     await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).not.toBeNull();
 
-    // A real browser delivers pointerdown on the open trigger before its click. An outside-dismiss
-    // on that pointerdown would let the click's own toggle re-open a just-dismissed popover
-    // instead of closing it; InfoPopover preventDefaults the dismissal and the click closes once.
     trigger.element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).not.toBeNull();
@@ -161,8 +145,6 @@ describe('InfoPopover', () => {
     const bubble = document.body.querySelector('.info-tooltip__bubble');
     expect(bubble).not.toBeNull();
 
-    // Pre-reka, the teleported bubble was never inside the trigger root, so a pointerdown on it
-    // dismissed the tooltip too.
     bubble!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
@@ -171,7 +153,6 @@ describe('InfoPopover', () => {
     await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).not.toBeNull();
 
-    // Ends closed: reka's dismissable-layer registry must not carry an open layer into the next test.
     await trigger.trigger('click');
     await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
@@ -197,7 +178,6 @@ describe('InfoPopover', () => {
     await trigger.trigger('click');
     expect(document.activeElement).not.toBe(document.body.querySelector('.info-tooltip__bubble'));
 
-    // Ends closed: reka's dismissable-layer registry must not carry an open layer into the next test.
     await trigger.trigger('click');
     await flush();
     expect(document.activeElement).not.toBe(document.body.querySelector('.info-tooltip__bubble'));

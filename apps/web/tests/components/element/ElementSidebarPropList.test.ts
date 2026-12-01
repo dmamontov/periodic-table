@@ -51,10 +51,6 @@ interface Props {
   oxidationStates: OxidationStateRows | null;
 }
 
-// reka's portal settles a macrotask after each state change; flush before asserting on the
-// teleported bubble. Tests never unmount (VTU cannot cleanly unmount Teleported popper content),
-// so each test must end with every tooltip closed: reka's module-level dismissable-layer registry
-// would otherwise carry an open layer into the next test and suppress its dismissal handling.
 async function flush() {
   await new Promise((r) => setTimeout(r, 0));
   await new Promise((r) => setTimeout(r, 0));
@@ -73,8 +69,6 @@ function propsFor(overrides: Partial<Props> = {}): Props {
 }
 
 function baseProps(overrides: Partial<Props> = {}) {
-  // shallow stubs every child by default - InfoTooltip is un-stubbed since its portal-rendered
-  // bubble content (asserted on directly in the color-swatch tooltip tests) needs to actually render.
   return { props: propsFor(overrides), shallow: true as const, global: { stubs: { InfoTooltip: false } } };
 }
 
@@ -185,8 +179,6 @@ describe('ElementSidebarPropList', () => {
 
   it('renders multiple color segments with hover/click tooltip handlers for a multi-color item', async () => {
     // Not shallow here: VTU's shallow mode stubs Teleport itself (even inside an explicitly
-    // un-stubbed child), which would swallow InfoTooltip's portal-rendered bubble content. This
-    // item type never reaches the CollectionGammaSpectrum/ElementMiniTable branches, so a full mount is safe.
     const wrapper = mountComponent(ElementSidebarPropList, {
       props: propsFor({
         section: section([
@@ -255,8 +247,6 @@ describe('ElementSidebarPropList', () => {
     await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe('Oxidized');
 
-    // A real pointer moving from the first segment to the second fires the first one's pointerleave
-    // after the second tooltip already took over; that stale close must not close the new tooltip.
     await segments[0]!.trigger('pointerleave', { pointerType: 'mouse' });
     await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe('Oxidized');

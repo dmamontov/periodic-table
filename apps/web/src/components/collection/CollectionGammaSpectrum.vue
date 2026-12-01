@@ -233,9 +233,6 @@ watch(isZoomed, (open) => {
 
 onUnmounted(() => document.removeEventListener('keydown', onArrowKeydown));
 
-// reka returns focus on close only while focus never left the dialog scope. A real backdrop
-// click focuses the backdrop button (outside the scope), so blur it first: reka treats focus
-// dropped to <body> as "not moved on" and still restores it to the element focused before open.
 function onBackdropClick(event: MouseEvent): void {
   (event.currentTarget as HTMLElement).blur();
   closeZoom();
@@ -291,7 +288,6 @@ function onBackdropClick(event: MouseEvent): void {
       {{ ownNote }}
     </p>
 
-    <!-- modal=false on purpose: the page behind the zoom modal must keep body scroll usable, exactly like the pre-reka version. -->
     <DialogRoot :open="isZoomed" :modal="false" @update:open="closeZoom">
       <DialogPortal>
         <Transition name="gamma-spectrum-modal-backdrop">
@@ -303,7 +299,6 @@ function onBackdropClick(event: MouseEvent): void {
             @click="onBackdropClick"
           />
         </Transition>
-        <!-- Outside-dismissal stays with the backdrop button only: interactOutside is prevented so neither pointer-down nor focus-outside closes the modal behind this component's back. -->
         <Transition name="gamma-spectrum-modal-panel">
           <DialogContent
             v-if="isZoomed"

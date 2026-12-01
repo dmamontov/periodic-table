@@ -4,10 +4,6 @@ import { localeMessages } from '../../../src/locales';
 import { mountComponent } from '../../helpers/mountComponent';
 import { expectNoRekaWarnings, spyOnConsoleWarn } from '../../helpers/consoleWarnSpy';
 
-// reka's portal settles a macrotask after each state change; flush before asserting on the
-// teleported bubble. Tests never unmount (VTU cannot cleanly unmount Teleported popper content),
-// so each test must end with every tooltip closed: reka's module-level dismissable-layer registry
-// would otherwise carry an open layer into the next test and suppress its dismissal handling.
 async function flush() {
   await new Promise((r) => setTimeout(r, 0));
   await new Promise((r) => setTimeout(r, 0));

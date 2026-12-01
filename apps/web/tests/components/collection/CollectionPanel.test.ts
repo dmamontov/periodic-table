@@ -181,8 +181,6 @@ function resetFixtures() {
   Object.assign(WISHLIST, fullWishlist());
 }
 
-// Wrappers stay mounted between tests: unmounting after `document.body.innerHTML = ''` crashes
-// Vue (the teleported reka popper content is already gone from the DOM), so unmount first, then wipe.
 const mountedPanels: VueWrapper[] = [];
 
 beforeEach(() => {

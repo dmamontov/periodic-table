@@ -170,9 +170,6 @@ afterEach(() => {
   document.body.innerHTML = '';
   getCollectionSpectrumMock.mockClear();
 });
-// Registered after the wipe hook so its unmount runs first (vitest runs afterEach hooks LIFO):
-// unmounting after `document.body.innerHTML = ''` crashes Vue, since the teleported popper/modal
-// content is already gone from the DOM.
 enableAutoUnmount(afterEach);
 
 const BASE_PROPS = {
@@ -242,7 +239,6 @@ describe('CollectionGammaSpectrum', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(document.body.querySelector('.info-tooltip__bubble')).not.toBeNull();
 
-    // Ends closed: reka's dismissable-layer registry must not carry an open layer into the next test.
     await wrap.trigger('click');
     await new Promise((r) => setTimeout(r, 0));
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
@@ -293,9 +289,6 @@ describe('CollectionGammaSpectrum', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(document.body.querySelector('.gamma-spectrum-modal .gamma-spectrum-peaks')).not.toBeNull();
 
-    // Unmount (not a body wipe): the modal is Teleported, and wiping the body under a still-mounted
-    // wrapper leaves Vue unable to unmount it later. Assertions are scoped via querySelector, so a
-    // leftover modal would not be seen anyway.
     wrapper.unmount();
     const bare = await mountSpectrum();
     await bare.find('.collection-gamma-spectrum__trigger').trigger('click');
@@ -538,7 +531,6 @@ describe('CollectionGammaSpectrum', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(document.body.querySelector('.gamma-spectrum-modal__nav')).toBeNull();
 
-    // The key listener stays bound with the modal open; with a single sibling navigation is a no-op.
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     expect(document.body.querySelector('.gamma-spectrum-modal__nav')).toBeNull();
   });

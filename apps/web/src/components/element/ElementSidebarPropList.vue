@@ -22,12 +22,9 @@ defineProps<{
 
 const { tSidebar } = useLocale();
 
-// One open swatch at a time (the pre-reka hook shared a single re-anchored bubble, so exactly one
-// was ever visible); reka's hover handling flows through update:open into this shared index.
 const openSwatchIndex = ref<number | null>(null);
 
 function onSwatchOpenChange(index: number, value: boolean, label: string | undefined) {
-  // A swatch without a label never showed a tooltip before; keep reka's hover from opening an empty one.
   if (value && !label) return;
   if (value) openSwatchIndex.value = index;
   else if (openSwatchIndex.value === index) openSwatchIndex.value = null;

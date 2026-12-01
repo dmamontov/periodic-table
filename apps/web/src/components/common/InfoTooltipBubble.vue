@@ -4,13 +4,6 @@
   </div>
 </template>
 
-<!--
-  Unscoped on purpose. The fade classes are applied by the consumer's Vue Transition to reka's
-  popper wrapper element (the content component's root), which carries no scope attribute, and the
-  bubble class itself lands on an element merged via as-child. Class names here are unique to this
-  bubble, so global scoping is safe. Single source shared by InfoTooltip (reka Tooltip) and
-  InfoPopover (reka Popover).
--->
 <style>
 .info-tooltip__bubble {
   z-index: 320;

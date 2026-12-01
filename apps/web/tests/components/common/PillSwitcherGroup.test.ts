@@ -51,7 +51,6 @@ describe('PillSwitcherGroup', () => {
 
   it('moves focus between its buttons with arrow keys and tracks the roving tab stop', async () => {
     const warnSpy = spyOnConsoleWarn();
-    // focus() only moves document.activeElement for elements in the document.
     const wrapper = mountComponent(PillSwitcherGroup, {
       attachTo: document.body,
       slots: {
@@ -64,15 +63,11 @@ describe('PillSwitcherGroup', () => {
 
     const group = wrapper.find('.pill-switcher-group');
     const buttons = wrapper.findAll('button');
-    // reka only knows the registered item count after the items mount, so the group tab stop
-    // needs a macrotask before it is reachable.
     await new Promise((resolve) => setTimeout(resolve, 0));
-    // With no selection the group div holds the tab stop and entry focus lands on the first item.
     expect(group.attributes('tabindex')).toBe('0');
     expect(buttons.map((btn) => btn.attributes('tabindex'))).toEqual(['-1', '-1']);
 
     await buttons[0]!.trigger('keydown', { key: 'ArrowRight' });
-    // focusFirst runs one nextTick after the keydown; give it a macrotask.
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(document.activeElement).toBe(buttons[1]!.element);

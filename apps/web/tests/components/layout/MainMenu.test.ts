@@ -3,8 +3,6 @@ import MainMenu from '../../../src/components/layout/MainMenu.vue';
 import { mountComponent } from '../../helpers/mountComponent';
 import { createTestRouter } from '../../helpers/testRouter';
 
-// reka resolves its popover content as an async component, so one tick is not always enough for
-// open/close state to settle.
 async function flush() {
   await new Promise((r) => setTimeout(r, 0));
   await new Promise((r) => setTimeout(r, 0));

@@ -4,8 +4,6 @@ import FlyoutTrigger from '../../../src/components/common/FlyoutTrigger.vue';
 import { mountComponent } from '../../helpers/mountComponent';
 import { expectNoRekaWarnings, spyOnConsoleWarn } from '../../helpers/consoleWarnSpy';
 
-// Two macrotasks: reka resolves its popover content as an async component and registers its
-// dismissal listeners on a setTimeout(0) after the layer mounts, so one tick is not always enough.
 async function flush() {
   await new Promise((r) => setTimeout(r, 0));
   await new Promise((r) => setTimeout(r, 0));
@@ -48,8 +46,6 @@ describe('FlyoutTrigger', () => {
     await flush();
 
     expect(wrapper.emitted('open')).toHaveLength(1);
-    // Consumers focus content inside the panel from the open handler (ElementSearch), so open
-    // must fire only once the panel is in the DOM, matching the old hook's nextTick ordering.
     expect(panelAtOpen).toHaveBeenCalledWith(true);
     expect(wrapper.classes()).toContain('flyout-trigger--open');
     const panel = wrapper.find('.flyout-trigger__panel');
@@ -75,7 +71,6 @@ describe('FlyoutTrigger', () => {
     await wrapper.find('.flyout-trigger__toggle').trigger('click');
     await flush();
     expect(wrapper.find('.flyout-trigger__panel').element.tagName).toBe('NAV');
-    // reka hardcodes role="dialog" on the content; the explicit role restores the nav landmark.
     expect(wrapper.find('.flyout-trigger__panel').attributes('role')).toBe('navigation');
 
     await wrapper.find('.flyout-trigger__toggle').trigger('click');
@@ -128,17 +123,12 @@ describe('FlyoutTrigger', () => {
 
   it('closes on a pointerdown outside the root but not on the open toggle, so its click closes once', async () => {
     const warnSpy = spyOnConsoleWarn();
-    // attachTo: the toggle must be connected for its pointerdown to reach reka's document-level
-    // dismissal listener (VTU's default mount container is detached).
     const wrapper = mountComponent(FlyoutTrigger, { props: { toggleAriaLabel: 'Menu' }, attachTo: document.body });
 
     await wrapper.find('.flyout-trigger__toggle').trigger('click');
     await flush();
     expect(wrapper.find('.flyout-trigger__panel').exists()).toBe(true);
 
-    // A real browser delivers pointerdown on the open toggle before its click. An outside-dismiss
-    // on that pointerdown would let the click's own toggle re-open a just-dismissed flyout
-    // instead of closing it; the guard preventDefaults the dismissal and the click closes once.
     wrapper.find('.flyout-trigger__toggle').element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
     expect(wrapper.find('.flyout-trigger__panel').exists()).toBe(true);
@@ -173,11 +163,6 @@ describe('FlyoutTrigger', () => {
   });
 
   it('anchors the panel to the root parent element and clamps its width to the viewport', async () => {
-    // The old hook measured the root's parent (the header controls row), so the reference is the
-    // parent: panel 6px below it, left-aligned with it while it fits, width min(parent, vw - 24).
-    // The mocked parent rect is non-zero-sized, so floating-ui's autoUpdate builds an
-    // IntersectionObserver for layout-shift tracking; jsdom has none, hence the stub (existing
-    // reka tests get away without one only because their anchors measure 0x0).
     class MockIntersectionObserver {
       observe = vi.fn();
       unobserve = vi.fn();
@@ -212,11 +197,7 @@ describe('FlyoutTrigger', () => {
 
     const popperWrapper = wrapper.find('[data-reka-popper-content-wrapper]');
     expect(popperWrapper.exists()).toBe(true);
-    // reka's size middleware exposes the reference width; the panel width expression reads it.
     expect(popperWrapper.attributes('style')).toContain('--reka-popper-anchor-width: 290px');
-    // Only the x coordinate is asserted: jsdom's viewport is zero-sized, so reka's collision
-    // handling flips the panel above the anchor here (in a real viewport it stays 6px below,
-    // matching the old controlsRect.bottom + 6 math).
     expect(popperWrapper.attributes('style')).toContain('translate(20px,');
     expect(wrapper.find('.flyout-trigger__panel').attributes('style')).toContain(
       'min(var(--reka-popper-anchor-width, 280px), calc(100vw - 24px))',

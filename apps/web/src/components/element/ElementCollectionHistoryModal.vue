@@ -180,9 +180,6 @@ function close(): void {
   isOpen.value = false;
 }
 
-// reka returns focus on close only while focus never left the dialog scope. A real backdrop
-// click focuses the backdrop button (outside the scope), so blur it first: reka treats focus
-// dropped to <body> as "not moved on" and still restores it to the element focused before open.
 function onBackdropClick(event: MouseEvent): void {
   (event.currentTarget as HTMLElement).blur();
   close();
@@ -203,7 +200,6 @@ function onBackdropClick(event: MouseEvent): void {
     </button>
   </slot>
 
-  <!-- modal=false on purpose: the sidebar behind the modal must keep body scroll usable, exactly like the pre-reka version. -->
   <DialogRoot :open="isOpen" :modal="false" @update:open="close">
     <DialogPortal>
       <Transition name="collection-history-modal-backdrop">
@@ -215,7 +211,6 @@ function onBackdropClick(event: MouseEvent): void {
           @click="onBackdropClick"
         />
       </Transition>
-      <!-- Outside-dismissal stays with the backdrop button only: interactOutside is prevented so neither pointer-down nor focus-outside closes the modal behind this component's back. -->
       <Transition name="collection-history-modal-panel">
         <DialogContent
           v-if="isOpen"

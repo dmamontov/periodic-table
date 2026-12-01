@@ -17,8 +17,6 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-// reka resolves its popover content as an async component and registers dismissal listeners on a
-// setTimeout(0), so one tick is not always enough for open/close state to settle.
 async function flush() {
   await new Promise((r) => setTimeout(r, 0));
   await new Promise((r) => setTimeout(r, 0));
@@ -31,8 +29,6 @@ async function setup({ attachTo }: { attachTo?: boolean } = {}) {
 
   const wrapper = mountComponent(ElementSearch, {
     global: { plugins: [router] },
-    // attachTo: document.activeElement only tracks focus inside the document, so the
-    // focus-on-open assertion needs the tree connected (FlyoutTrigger tests use the same trick).
     ...(attachTo ? { attachTo: document.body } : {}),
   });
   await wrapper.find('.flyout-trigger__toggle').trigger('click');
@@ -45,8 +41,6 @@ async function setup({ attachTo }: { attachTo?: boolean } = {}) {
 describe('ElementSearch', () => {
   it('shows no results panel until a query is typed', async () => {
     const { wrapper, input } = await setup({ attachTo: true });
-    // The open handler focuses the input; this locks the @vue:mounted emit timing that puts the
-    // input ref in the DOM before onOpen runs.
     expect(document.activeElement).toBe(input.element);
     expect(wrapper.find('.element-search__panel').exists()).toBe(false);
   });

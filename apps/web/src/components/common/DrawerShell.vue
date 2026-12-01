@@ -4,7 +4,6 @@ import { DialogContent, DialogPortal, DialogRoot, DialogTitle, VisuallyHidden } 
 defineProps<{
   isOpen: boolean;
   closeLabel: string;
-  /** Accessible dialog name (reka warns without a DialogTitle). Consumers own the visible heading; this mirrors its text for screen readers. */
   title: string;
   /** Class applied to the drawer's own <aside> (not just the wrapping Teleport root) — needed since Teleport content isn't a reliable target for automatic attr fallthrough. */
   panelClass?: string;
@@ -12,9 +11,6 @@ defineProps<{
 
 const emit = defineEmits<{ close: [] }>();
 
-// reka returns focus on close only while focus never left the dialog scope. A real backdrop
-// click focuses the backdrop button (outside the scope), so blur it first: reka treats focus
-// dropped to <body> as "not moved on" and still restores it to the element focused before open.
 function onBackdropClick(event: MouseEvent): void {
   (event.currentTarget as HTMLElement).blur();
   emit('close');
@@ -22,7 +18,6 @@ function onBackdropClick(event: MouseEvent): void {
 </script>
 
 <template>
-  <!-- modal=false on purpose: this drawer must keep body scroll usable, exactly like the pre-reka version. -->
   <DialogRoot :open="isOpen" :modal="false" @update:open="emit('close')">
     <DialogPortal>
       <Transition name="drawer-shell-backdrop">
@@ -35,7 +30,6 @@ function onBackdropClick(event: MouseEvent): void {
         />
       </Transition>
 
-      <!-- Outside-dismissal stays with the backdrop button only: interactOutside is prevented so neither pointer-down nor focus-outside closes the drawer behind this component's back. -->
       <DialogContent :aria-describedby="undefined" as-child force-mount tabindex="-1" @interact-outside.prevent>
         <aside class="drawer-shell" :class="[panelClass, { 'drawer-shell--open': isOpen }]" :aria-hidden="!isOpen">
           <VisuallyHidden>

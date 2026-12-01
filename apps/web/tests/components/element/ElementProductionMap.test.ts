@@ -3,16 +3,12 @@ import ElementProductionMap from '../../../src/components/element/ElementProduct
 import { mountComponent } from '../../helpers/mountComponent';
 import { expectNoRekaWarnings, spyOnConsoleWarn } from '../../helpers/consoleWarnSpy';
 
-// reka's portal and dismissal listeners settle across macrotasks; every state change is followed
-// by a flush before asserting on the teleported bubble.
 async function flush() {
   await new Promise((r) => setTimeout(r, 0));
   await new Promise((r) => setTimeout(r, 0));
 }
 
 function mountMap(countries: { country: string; share?: string | null }[]) {
-  // attachTo: reka's dismissal handling listens on the document, so the map's DOM must be connected
-  // for pointerdown on a country path to reach it (VTU's default container is detached).
   return mountComponent(ElementProductionMap, {
     props: { countries, accentColor: '#ff0000' },
     attachTo: document.body,
@@ -95,7 +91,6 @@ describe('ElementProductionMap', () => {
     await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).not.toBeNull();
 
-    // Ends closed: reka's dismissable-layer registry must not carry an open layer into the next test.
     await active.trigger('click');
     await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
@@ -158,8 +153,6 @@ describe('ElementProductionMap', () => {
     const bubble = document.body.querySelector('.info-tooltip__bubble');
     expect(bubble).not.toBeNull();
 
-    // Pre-reka, the teleported bubble was never inside the trigger root, so a pointerdown on it
-    // dismissed the tooltip too.
     bubble!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
@@ -177,8 +170,6 @@ describe('ElementProductionMap', () => {
     await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).not.toBeNull();
 
-    // Without the pointer-down-outside preventDefault, reka dismisses here and the click below
-    // would re-open instead of closing.
     active.element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
     await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).not.toBeNull();

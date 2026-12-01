@@ -9,26 +9,13 @@ defineProps<{
 
 defineEmits<{ click: [] }>();
 
-// ToggleGroupItem requires a value. Consumers never bind one (they toggle the active prop
-// themselves), so each button registers a unique synthetic value and the group model stays
-// consumer-agnostic; reka's roving-focus bookkeeping is the only thing reading it.
 const value = useId();
 
-// reka's Toggle renders a fragment (button plus a hidden-input v-if comment), so Vue's
-// scope-id fallthrough stops there and the consumer's scoped styles (e.g.
-// .lang-switcher__btn font rules) stop matching the button. reka already forwards
-// ToggleGroupItem's own scope id (this file's) onto the button; forward the consumer's
-// scope id the same way, as a plain attribute carried through fallthrough attrs.
 const consumerScopeId = getCurrentInstance()?.vnode.scopeId;
 const consumerScopeIdAttrs = consumerScopeId ? { [consumerScopeId]: '' } : {};
 </script>
 
 <template>
-  <!--
- No as-child: the item must render reka's real single-root button, with our classes and
-       aria bindings falling through onto it. Our aria-pressed and data-state follow the active
-       prop and merge after reka's internal model-driven ones, so they win. 
--->
   <ToggleGroupItem
     v-bind="consumerScopeIdAttrs"
     :value="value"

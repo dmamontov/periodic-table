@@ -31,7 +31,7 @@ vi.mock('../src/catalog/current', async (importOriginal) => {
   return { ...original, catalog };
 });
 
-/** Node 22+'s built-in global localStorage/sessionStorage shadow jsdom's own Storage and are non-functional without a --localstorage-file flag - replace both with a real in-memory Storage so @vueuse/core's useStorage works as it does in a real browser. */
+/** Node 22+'s built-in global localStorage/sessionStorage shadow jsdom's own Storage and are non-functional without a --localstorage-file flag - replace both with a real in-memory Storage so readStorage/writeStorage (src/utils/storage.ts) work as they do in a real browser. */
 class MemoryStorage implements Storage {
   #data = new Map<string, string>();
 

@@ -41,10 +41,6 @@ function isValidHeatmap(value: string): value is HeatmapId {
   return VALID_HEATMAP_VALUES.has(value);
 }
 
-// useStorage removes the key whenever the ref is set to null, so the category's 'all' state and a cleared
-// heatmap both persist as an absent key, and the serializers reject invalid stored values exactly like the
-// previous readStorage validators. The write fallback is unreachable: useStorage intercepts null itself and
-// never hands it to the serializer.
 const storedCategory = useStorage<string | null>(CATEGORY_STORAGE_KEY, null, sessionStorage, {
   serializer: {
     read: (raw) => (isValidCategory(raw) ? raw : null),

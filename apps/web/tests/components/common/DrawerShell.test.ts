@@ -4,7 +4,6 @@ import DrawerShell from '../../../src/components/common/DrawerShell.vue';
 import { expectNoRekaWarnings, spyOnConsoleWarn } from '../../helpers/consoleWarnSpy';
 import { mountComponent } from '../../helpers/mountComponent';
 
-/** reka's portal teleports only after the component mounts, so body queries need one tick first. */
 async function mountDrawer(options: Parameters<typeof mountComponent>[1] = {}) {
   const wrapper = mountComponent(DrawerShell, options);
   await nextTick();
@@ -65,7 +64,6 @@ describe('DrawerShell', () => {
     const dialogTitle = panel.querySelector('[id^="reka-dialog-title"]');
     expect(dialogTitle?.textContent).toBe('Collection');
     expect(panel.getAttribute('aria-labelledby')).toBe(dialogTitle?.id);
-    // Hidden from sighted users (the consumer owns the visible heading), but not from assistive tech.
     expect(dialogTitle?.closest('span')).not.toBeNull();
     expect(window.getComputedStyle(dialogTitle!.parentElement!).position).toBe('absolute');
   });

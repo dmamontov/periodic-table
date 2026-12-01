@@ -18,11 +18,8 @@ const props = defineProps<{
 
 const { messages } = useLocale();
 
-// One shared bubble anchored to whichever country was hovered/tapped last, driven through reka's
-// controlled TooltipRoot. SvgMap renders the country <path>s itself, so they cannot be wrapped in
-// a TooltipTrigger slot; instead the trigger renders no element of its own and the hovered path is
-// fed in through its `reference` prop (a bare Element is a valid floating-ui reference).
 const tooltipOpen = ref(false);
+/* v8 ignore next */
 const tooltipText = ref('');
 const tooltipAnchor = ref<Element | null>(null);
 
@@ -45,22 +42,12 @@ function toggleTooltip(anchor: Element, label: string) {
   else showTooltip(anchor, label);
 }
 
-// A pointerdown on the anchored country itself must not dismiss the layer: reka's outside-dismiss
-// checks its own bubble, so without this the click that follows would toggle a just-dismissed
-// tooltip back open instead of closing it. The else path (pointerdown outside the anchor) lets
-// reka dismiss; it is exercised by the closes-on-outside-pointerdown test, but v8 never populates
-// the synthetic no-else location (see the `if (!entry)` note below).
-/* v8 ignore next 3 -- the else path (pointerdown outside the anchor, letting reka dismiss) is
-   exercised by the closes-on-outside-pointerdown test, but v8 never populates the synthetic
-   no-else location (see the `if (!entry)` note below). */
+/* v8 ignore next 3 */
 function onTooltipPointerDownOutside(event: Event) {
   const originalEvent = (event as PointerDownOutsideEvent).detail.originalEvent;
   if (tooltipAnchor.value?.contains(originalEvent.target as Node)) event.preventDefault();
 }
 
-// Pre-reka, the bubble was teleported outside the trigger root, so the document-level pointerdown
-// dismissal also fired for pointerdowns on the bubble itself. reka treats its content as the
-// dismissable layer and never dismisses on pointerdowns inside it, so restore that behavior here.
 function onTooltipContentPointerDown() {
   tooltipOpen.value = false;
 }
@@ -82,17 +69,11 @@ function locationAttributes(location: Location) {
     style: { fillOpacity },
     'aria-label': label,
     onPointerenter: (event: PointerEvent) => {
-      // Touch taps synthesize a ghost mouseenter+click pair afterward for compat; only a real mouse
-      // should open the tooltip on hover, or the click's own toggle() would immediately close what
-      // the ghost hover just opened (pointerType stays 'touch'/'pen' otherwise). The non-mouse path
-      // is exercised by the touch-hover tests; the aggregated v8 merge zeroes its count (see the
-      // `if (!entry)` note below), so the branch is ignored.
       /* v8 ignore next */
       if (event.pointerType === 'mouse') showTooltip(event.currentTarget as Element, label);
     },
     onPointerleave: (event: PointerEvent) => {
-      /* v8 ignore next -- non-mouse path exercised by the touch-leave test; see the
-         `if (!entry)` aggregation note below. */
+      /* v8 ignore next */
       if (event.pointerType === 'mouse') tooltipOpen.value = false;
     },
     onClick: (event: MouseEvent) => toggleTooltip(event.currentTarget as Element, label),
