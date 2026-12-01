@@ -28,11 +28,11 @@ const fixtureElements: Element[] = [
   makeElement(501, 'Ff'), // atomic-number prefix match
   makeElement(502, 'Gg'), // atomic-number prefix match (later number, for tie-break ordering)
   makeElement(6, 'Hh'), // matches nothing
-  makeElement(7, 'Ii'), // current-locale name prefix match
-  makeElement(8, 'Jj'), // other-locale name prefix match only
-  makeElement(30, 'Kk'), // latin name prefix match only
-  makeElement(31, 'Ll'), // latin name substring match only
-  makeElement(32, 'Mm'), // other-locale name substring match only
+  makeElement(7, 'Ii'),
+  makeElement(8, 'Jj'),
+  makeElement(30, 'Kk'),
+  makeElement(31, 'Ll'),
+  makeElement(32, 'Mm'),
 ];
 
 const fixtureNames: Record<Locale, Record<string, string>> = {
