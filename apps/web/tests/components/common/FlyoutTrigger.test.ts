@@ -69,14 +69,20 @@ describe('FlyoutTrigger', () => {
   });
 
   it('renders the panel with a custom tag when panelTag is given', async () => {
+    const warnSpy = spyOnConsoleWarn();
     const wrapper = mountComponent(FlyoutTrigger, { props: { toggleAriaLabel: 'Menu', panelTag: 'nav' } });
 
     await wrapper.find('.flyout-trigger__toggle').trigger('click');
     await flush();
     expect(wrapper.find('.flyout-trigger__panel').element.tagName).toBe('NAV');
+    // reka hardcodes role="dialog" on the content; the explicit role restores the nav landmark.
+    expect(wrapper.find('.flyout-trigger__panel').attributes('role')).toBe('navigation');
 
     await wrapper.find('.flyout-trigger__toggle').trigger('click');
     await flush();
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
   });
 
   it('closes on Escape while open and ignores Escape while closed', async () => {
@@ -101,6 +107,7 @@ describe('FlyoutTrigger', () => {
   });
 
   it('ignores non-Escape keys while open', async () => {
+    const warnSpy = spyOnConsoleWarn();
     const wrapper = mountComponent(FlyoutTrigger, { props: { toggleAriaLabel: 'Menu' } });
 
     await wrapper.find('.flyout-trigger__toggle').trigger('click');
@@ -114,6 +121,9 @@ describe('FlyoutTrigger', () => {
 
     await wrapper.find('.flyout-trigger__toggle').trigger('click');
     await flush();
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
   });
 
   it('closes on a pointerdown outside the root but not on the open toggle, so its click closes once', async () => {
@@ -144,6 +154,7 @@ describe('FlyoutTrigger', () => {
   });
 
   it('opens and closes when the parent calls its methods', async () => {
+    const warnSpy = spyOnConsoleWarn();
     const wrapper = mountComponent(FlyoutTrigger, { props: { toggleAriaLabel: 'Menu' } });
 
     wrapper.vm.open();
@@ -156,6 +167,9 @@ describe('FlyoutTrigger', () => {
     await flush();
     expect(wrapper.emitted('close')).toHaveLength(1);
     expect(wrapper.find('.flyout-trigger__panel').exists()).toBe(false);
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
   });
 
   it('anchors the panel to the root parent element and clamps its width to the viewport', async () => {

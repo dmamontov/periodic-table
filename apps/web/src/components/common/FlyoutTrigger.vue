@@ -98,11 +98,17 @@ defineExpose({ open, close });
           @open-auto-focus.prevent
           @close-auto-focus.prevent
         >
+          <!--
+            reka hardcodes role="dialog" on the content; asChild merges the child's own props
+            over reka's, so an explicit role restores the <nav> landmark. A div panel keeps
+            reka's dialog role, which is fine for a non-semantic flyout.
+          -->
           <component
             :is="props.panelTag ?? 'div'"
             class="flyout-trigger__panel"
             :style="panelStyle"
             :aria-label="flyoutAriaLabel"
+            :role="props.panelTag === 'nav' ? 'navigation' : undefined"
             @vue:mounted="onPanelMounted"
           >
             <slot />
