@@ -2,6 +2,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 import CollectionWishlistRow from '../../../src/components/collection/CollectionWishlistRow.vue';
 import { localeMessages } from '../../../src/locales';
 import { mountComponent } from '../../helpers/mountComponent';
+import { expectNoRekaWarnings, spyOnConsoleWarn } from '../../helpers/consoleWarnSpy';
+
+// reka's portal settles a macrotask after each state change; flush before asserting on the
+// teleported bubble. Tests never unmount (VTU cannot cleanly unmount Teleported popper content),
+// so each test must end with every tooltip closed: reka's module-level dismissable-layer registry
+// would otherwise carry an open layer into the next test and suppress its dismissal handling.
+async function flush() {
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+}
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -42,17 +52,23 @@ describe('CollectionWishlistRow', () => {
     const wrapper = mountComponent(CollectionWishlistRow, { props: BASE_PROPS });
     expect(wrapper.findAll('.collection-wishlist-row__icon')).toHaveLength(1);
 
+    const warnSpy = spyOnConsoleWarn();
     const upgradeWrapper = mountComponent(CollectionWishlistRow, { props: { ...BASE_PROPS, upgrade: true } });
     const icons = upgradeWrapper.findAll('.collection-wishlist-row__icon');
     expect(icons).toHaveLength(2);
 
     await icons[0]!.trigger('pointerenter', { pointerType: 'mouse' });
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe(
       localeMessages.en.collectionPanel.wishlistUpgradeBadge,
     );
 
     await icons[0]!.trigger('pointerleave', { pointerType: 'mouse' });
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
   });
 
   it('toggles the upgrade tooltip on click', async () => {
@@ -60,29 +76,38 @@ describe('CollectionWishlistRow', () => {
     const upgradeIcon = wrapper.findAll('.collection-wishlist-row__icon')[0]!;
 
     await upgradeIcon.trigger('click');
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).not.toBeNull();
 
     await upgradeIcon.trigger('click');
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
   });
 
   it('shows the "want" status by default with a star icon', async () => {
+    const warnSpy = spyOnConsoleWarn();
     const wrapper = mountComponent(CollectionWishlistRow, { props: BASE_PROPS });
     const statusIcon = wrapper.find('.collection-wishlist-row__icon');
     expect(statusIcon.find('svg').exists()).toBe(true);
 
     await statusIcon.trigger('pointerenter', { pointerType: 'mouse' });
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe(
       localeMessages.en.collectionPanel.wishlistStatusWant,
     );
 
     await statusIcon.trigger('pointerleave', { pointerType: 'mouse' });
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
   });
 
   it('shows the "ordered" status label on hover', async () => {
     const wrapper = mountComponent(CollectionWishlistRow, { props: { ...BASE_PROPS, status: 'ordered' } });
     await wrapper.find('.collection-wishlist-row__icon').trigger('pointerenter', { pointerType: 'mouse' });
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe(
       localeMessages.en.collectionPanel.wishlistStatusOrdered,
     );
@@ -91,6 +116,7 @@ describe('CollectionWishlistRow', () => {
   it('shows the "shipping" status label on hover', async () => {
     const wrapper = mountComponent(CollectionWishlistRow, { props: { ...BASE_PROPS, status: 'shipping' } });
     await wrapper.find('.collection-wishlist-row__icon').trigger('pointerenter', { pointerType: 'mouse' });
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe(
       localeMessages.en.collectionPanel.wishlistStatusShipping,
     );
@@ -101,9 +127,11 @@ describe('CollectionWishlistRow', () => {
     const statusIcon = wrapper.find('.collection-wishlist-row__icon');
 
     await statusIcon.trigger('click');
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).not.toBeNull();
 
     await statusIcon.trigger('click');
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
   });
 });

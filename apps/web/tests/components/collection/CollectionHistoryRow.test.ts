@@ -3,6 +3,7 @@ import CollectionHistoryRow from '../../../src/components/collection/CollectionH
 import type { Element } from '../../../src/typings/element/element';
 import { localeMessages } from '../../../src/locales';
 import { mountComponent } from '../../helpers/mountComponent';
+import { expectNoRekaWarnings, spyOnConsoleWarn } from '../../helpers/consoleWarnSpy';
 
 // ElementCollectionHistoryModal.vue (statically imported here) eagerly reads getCollectionSpectrum from
 // src/utils/collection/spectrumLoader - mocked out so no test in this file ever touches the real
@@ -22,6 +23,15 @@ vi.mock('../../../src/utils/element/detail', () => ({
 vi.mock('../../../src/utils/element/lookup', () => ({
   getSymbolByNumber: () => null,
 }));
+
+// reka's portal settles a macrotask after each state change; flush before asserting on the
+// teleported bubble. Tests never unmount (VTU cannot cleanly unmount Teleported popper content),
+// so each test must end with every tooltip closed: reka's module-level dismissable-layer registry
+// would otherwise carry an open layer into the next test and suppress its dismissal handling.
+async function flush() {
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+}
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -65,17 +75,23 @@ describe('CollectionHistoryRow', () => {
   });
 
   it('shows the upgrade icon with a tooltip on hover when upgrade is true', async () => {
+    const warnSpy = spyOnConsoleWarn();
     const wrapper = mountRow(true);
     const icon = wrapper.find('.collection-history-row__upgrade-icon');
     expect(icon.exists()).toBe(true);
 
     await icon.trigger('pointerenter', { pointerType: 'mouse' });
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe(
       localeMessages.en.collectionPanel.wishlistUpgradeBadge,
     );
 
     await icon.trigger('pointerleave', { pointerType: 'mouse' });
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
   });
 
   it('toggles the upgrade tooltip on click without opening the history modal', async () => {
@@ -83,6 +99,7 @@ describe('CollectionHistoryRow', () => {
     const icon = wrapper.find('.collection-history-row__upgrade-icon');
 
     await icon.trigger('click');
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).not.toBeNull();
     expect(document.body.querySelector('.collection-history-modal')).toBeNull();
   });

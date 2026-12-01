@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, useTemplateRef, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { DialogContent, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { getCollectionSpectrum } from '../../utils/collection/spectrumLoader';
 import { useLocale } from '../../locales';
 import { cyclicIndex } from '../../utils/cyclicIndex';
 import { resolveLocalizedLabel, type LocalizedLabel } from '../../utils/localizedLabel';
 import { useSpectrumDisplay } from '../../hooks/useSpectrumDisplay';
-import { useDismissibleTooltip } from '../../hooks/useDismissibleTooltip';
 import { COLLECTION_COLOR } from '../../theme/colors';
 import type { CollectionSpectrumData } from '../../typings/collection/spectrum';
 import type { SpectrumAnnotation } from '../../typings/collection/collection';
@@ -14,7 +13,7 @@ import AppIcon from '../common/AppIcon.vue';
 import CloseButton from '../common/CloseButton.vue';
 import PillSwitcherGroup from '../common/PillSwitcherGroup.vue';
 import PillSwitcherButton from '../common/PillSwitcherButton.vue';
-import TooltipBubble from '../common/TooltipBubble.vue';
+import InfoPopover from '../common/InfoPopover.vue';
 import {
   SPECTRUM_SMOOTHING_DEFAULT,
   SPECTRUM_SMOOTHING_MAX,
@@ -95,10 +94,8 @@ const activeNote = computed(() => {
 // (non-modal) caption must stay tied to this specific spectrum, not to the modal's navigation state.
 const ownNote = computed(() => resolveLocalizedLabel(props.note, locale.value));
 
-const leadIconEl = useTemplateRef<HTMLElement>('leadIconEl');
-const leadTooltip = useDismissibleTooltip(leadIconEl);
-const modalLeadIconEl = useTemplateRef<HTMLElement>('modalLeadIconEl');
-const modalLeadTooltip = useDismissibleTooltip(modalLeadIconEl);
+const leadOpen = ref(false);
+const modalLeadOpen = ref(false);
 const accent = computed(() => props.accentColor ?? COLLECTION_COLOR);
 const modalAccent = computed(() => activeSibling.value?.color ?? accent.value);
 
@@ -266,24 +263,19 @@ function onBackdropClick(event: MouseEvent): void {
     <div class="collection-gamma-spectrum__footer">
       <p class="collection-gamma-spectrum__caption">
         {{ caption }}
-        <span
-          v-if="leadShielded"
-          ref="leadIconEl"
-          class="collection-gamma-spectrum__lead-icon-wrap"
-          @keydown="leadTooltip.onKeydown"
-          @pointerenter="leadTooltip.onPointerEnter"
-          @pointerleave="leadTooltip.onPointerLeave"
-        >
-          <button
-            type="button"
-            class="collection-gamma-spectrum__lead-icon"
-            :aria-label="tSidebar('collectionSpectrumLeadShielded')"
-            @click.stop="leadTooltip.toggle"
-          >
-            <AppIcon name="shield-check" />
-          </button>
-          <TooltipBubble :tooltip="leadTooltip">{{ tSidebar('collectionSpectrumLeadShielded') }}</TooltipBubble>
-        </span>
+        <InfoPopover v-if="leadShielded" v-model:open="leadOpen">
+          <template #trigger>
+            <span class="collection-gamma-spectrum__lead-icon-wrap">
+              <button
+                type="button"
+                class="collection-gamma-spectrum__lead-icon"
+                :aria-label="tSidebar('collectionSpectrumLeadShielded')"
+              >
+                <AppIcon name="shield-check" />
+              </button>
+            </span> </template
+          >{{ tSidebar('collectionSpectrumLeadShielded') }}
+        </InfoPopover>
       </p>
       <a
         v-if="xmlDownload"
@@ -420,26 +412,19 @@ function onBackdropClick(event: MouseEvent): void {
               <div class="gamma-spectrum-modal__info">
                 <p class="collection-gamma-spectrum__caption gamma-spectrum-modal__meta">
                   {{ modalCaption }}
-                  <span
-                    v-if="activeLeadShielded"
-                    ref="modalLeadIconEl"
-                    class="collection-gamma-spectrum__lead-icon-wrap"
-                    @keydown="modalLeadTooltip.onKeydown"
-                    @pointerenter="modalLeadTooltip.onPointerEnter"
-                    @pointerleave="modalLeadTooltip.onPointerLeave"
-                  >
-                    <button
-                      type="button"
-                      class="collection-gamma-spectrum__lead-icon"
-                      :aria-label="tSidebar('collectionSpectrumLeadShielded')"
-                      @click.stop="modalLeadTooltip.toggle"
-                    >
-                      <AppIcon name="shield-check" />
-                    </button>
-                    <TooltipBubble :tooltip="modalLeadTooltip">{{
-                      tSidebar('collectionSpectrumLeadShielded')
-                    }}</TooltipBubble>
-                  </span>
+                  <InfoPopover v-if="activeLeadShielded" v-model:open="modalLeadOpen">
+                    <template #trigger>
+                      <span class="collection-gamma-spectrum__lead-icon-wrap">
+                        <button
+                          type="button"
+                          class="collection-gamma-spectrum__lead-icon"
+                          :aria-label="tSidebar('collectionSpectrumLeadShielded')"
+                        >
+                          <AppIcon name="shield-check" />
+                        </button>
+                      </span> </template
+                    >{{ tSidebar('collectionSpectrumLeadShielded') }}
+                  </InfoPopover>
                 </p>
                 <p v-if="activeNote" class="collection-gamma-spectrum__note">
                   <span class="collection-gamma-spectrum__note-label">{{ tSidebar('collectionSpectrumNote') }}:</span>

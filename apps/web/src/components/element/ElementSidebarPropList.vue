@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue';
+import { defineAsyncComponent, ref } from 'vue';
 import { useLocale } from '../../locales';
 import type { Element } from '../../typings/element/element';
 import type { DetailSection } from '../../typings/element/section';
 import type { OxidationStateRows } from '../../utils/element/detailSections';
-import { useHoverAnchoredTooltip } from '../../hooks/useHoverAnchoredTooltip';
 import CollectionGammaSpectrum from '../collection/CollectionGammaSpectrum.vue';
 import ElementMiniTable from '../table/ElementMiniTable.vue';
-import TooltipBubble from '../common/TooltipBubble.vue';
+import InfoTooltip from '../common/InfoTooltip.vue';
 
 const ElementProductionMap = defineAsyncComponent(() => import('./ElementProductionMap.vue'));
 
@@ -23,13 +22,21 @@ defineProps<{
 
 const { tSidebar } = useLocale();
 
-const {
-  tooltip: colorTooltip,
-  text: colorTooltipText,
-  showOnMouseHover: showColorTooltipOnMouseHover,
-  hideOnMouseHover: hideColorTooltipOnMouseHover,
-  toggle: toggleColorTooltip,
-} = useHoverAnchoredTooltip();
+// One open swatch at a time (the pre-reka hook shared a single re-anchored bubble, so exactly one
+// was ever visible); reka's hover handling flows through update:open into this shared index.
+const openSwatchIndex = ref<number | null>(null);
+
+function onSwatchOpenChange(index: number, value: boolean, label: string | undefined) {
+  // A swatch without a label never showed a tooltip before; keep reka's hover from opening an empty one.
+  if (value && !label) return;
+  if (value) openSwatchIndex.value = index;
+  else if (openSwatchIndex.value === index) openSwatchIndex.value = null;
+}
+
+function toggleSwatch(index: number, label: string | undefined) {
+  if (!label) return;
+  openSwatchIndex.value = openSwatchIndex.value === index ? null : index;
+}
 </script>
 
 <template>
@@ -79,16 +86,21 @@ const {
           v-else-if="item.colors && item.colors.length > 1"
           class="element-sidebar__color-swatch element-sidebar__color-swatch--multi"
         >
-          <span
+          <InfoTooltip
             v-for="(c, ci) in item.colors"
             :key="ci"
-            class="element-sidebar__color-swatch element-sidebar__color-segment"
-            :class="`element-sidebar__color-swatch--${c.finish ?? 'metallic'}`"
-            :style="{ backgroundColor: c.hex }"
-            @pointerenter="showColorTooltipOnMouseHover($event, c.label)"
-            @pointerleave="hideColorTooltipOnMouseHover($event)"
-            @click.stop="toggleColorTooltip($event, c.label)"
-          />
+            :open="openSwatchIndex === ci"
+            @update:open="onSwatchOpenChange(ci, $event, c.label)"
+          >
+            <template #trigger>
+              <span
+                class="element-sidebar__color-swatch element-sidebar__color-segment"
+                :class="`element-sidebar__color-swatch--${c.finish ?? 'metallic'}`"
+                :style="{ backgroundColor: c.hex }"
+                @click.stop="toggleSwatch(ci, c.label)"
+              /> </template
+            >{{ c.label }}
+          </InfoTooltip>
         </div>
         <span v-else-if="item.html" class="element-sidebar__prop-value" v-dompurify-html="item.value" />
         <a
@@ -130,8 +142,6 @@ const {
       </div>
     </li>
   </ul>
-
-  <TooltipBubble :tooltip="colorTooltip">{{ colorTooltipText }}</TooltipBubble>
 </template>
 
 <style scoped>

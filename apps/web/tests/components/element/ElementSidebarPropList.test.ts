@@ -4,6 +4,7 @@ import type { DetailSection } from '../../../src/typings/element/section';
 import type { Element } from '../../../src/typings/element/element';
 import type { OxidationStateRows } from '../../../src/utils/element/detailSections';
 import { mountComponent } from '../../helpers/mountComponent';
+import { expectNoRekaWarnings, spyOnConsoleWarn } from '../../helpers/consoleWarnSpy';
 
 // CollectionGammaSpectrum.vue and ElementMiniTable.vue (statically imported here) both eagerly read
 // from src/catalog/elements / the moved-out utils - mocked out so no test in this file ever touches the real
@@ -50,6 +51,15 @@ interface Props {
   oxidationStates: OxidationStateRows | null;
 }
 
+// reka's portal settles a macrotask after each state change; flush before asserting on the
+// teleported bubble. Tests never unmount (VTU cannot cleanly unmount Teleported popper content),
+// so each test must end with every tooltip closed: reka's module-level dismissable-layer registry
+// would otherwise carry an open layer into the next test and suppress its dismissal handling.
+async function flush() {
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+}
+
 function propsFor(overrides: Partial<Props> = {}): Props {
   return {
     section: section([]),
@@ -63,9 +73,9 @@ function propsFor(overrides: Partial<Props> = {}): Props {
 }
 
 function baseProps(overrides: Partial<Props> = {}) {
-  // shallow stubs every child by default - TooltipBubble is un-stubbed since its Teleport-rendered
-  // bubble content (asserted on directly in the color-swatch hover test) needs to actually render.
-  return { props: propsFor(overrides), shallow: true as const, global: { stubs: { TooltipBubble: false } } };
+  // shallow stubs every child by default - InfoTooltip is un-stubbed since its portal-rendered
+  // bubble content (asserted on directly in the color-swatch tooltip tests) needs to actually render.
+  return { props: propsFor(overrides), shallow: true as const, global: { stubs: { InfoTooltip: false } } };
 }
 
 describe('ElementSidebarPropList', () => {
@@ -175,8 +185,8 @@ describe('ElementSidebarPropList', () => {
 
   it('renders multiple color segments with hover/click tooltip handlers for a multi-color item', async () => {
     // Not shallow here: VTU's shallow mode stubs Teleport itself (even inside an explicitly
-    // un-stubbed child), which would swallow TooltipBubble's teleported-to-body content. This item
-    // type never reaches the CollectionGammaSpectrum/ElementMiniTable branches, so a full mount is safe.
+    // un-stubbed child), which would swallow InfoTooltip's portal-rendered bubble content. This
+    // item type never reaches the CollectionGammaSpectrum/ElementMiniTable branches, so a full mount is safe.
     const wrapper = mountComponent(ElementSidebarPropList, {
       props: propsFor({
         section: section([
@@ -192,11 +202,13 @@ describe('ElementSidebarPropList', () => {
       }),
     });
 
+    const warnSpy = spyOnConsoleWarn();
     const segments = wrapper.findAll('.element-sidebar__color-segment');
     expect(segments).toHaveLength(2);
     expect(segments[0]!.classes()).toContain('element-sidebar__color-swatch--metallic');
 
-    await segments[0]!.trigger('pointerenter', { pointerType: 'mouse' });
+    await segments[0]!.trigger('pointermove', { pointerType: 'mouse' });
+    await new Promise((r) => setTimeout(r, 0));
     expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe('Metallic');
 
     await segments[0]!.trigger('pointerleave', { pointerType: 'mouse' });
@@ -204,6 +216,80 @@ describe('ElementSidebarPropList', () => {
 
     await segments[0]!.trigger('click');
     expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe('Metallic');
+
+    await segments[0]!.trigger('click');
+    await flush();
+    expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
+
+    document.body.innerHTML = '';
+  });
+
+  it('re-anchors the swatch tooltip when hovering a second segment while one is open', async () => {
+    const wrapper = mountComponent(ElementSidebarPropList, {
+      props: propsFor({
+        section: section([
+          {
+            label: 'Color',
+            value: '',
+            colors: [
+              { hex: '#c0c0c0', label: 'Metallic' },
+              { hex: '#333333', finish: 'matte', label: 'Oxidized' },
+            ],
+          },
+        ]),
+      }),
+    });
+
+    const warnSpy = spyOnConsoleWarn();
+    const segments = wrapper.findAll('.element-sidebar__color-segment');
+    await segments[0]!.trigger('pointermove', { pointerType: 'mouse' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe('Metallic');
+
+    await segments[1]!.trigger('pointermove', { pointerType: 'mouse' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe('Oxidized');
+
+    // A real pointer moving from the first segment to the second fires the first one's pointerleave
+    // after the second tooltip already took over; that stale close must not close the new tooltip.
+    await segments[0]!.trigger('pointerleave', { pointerType: 'mouse' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe('Oxidized');
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
+
+    document.body.innerHTML = '';
+  });
+
+  it('never opens a tooltip for a segment without a label, on hover or click', async () => {
+    const wrapper = mountComponent(ElementSidebarPropList, {
+      props: propsFor({
+        section: section([
+          {
+            label: 'Color',
+            value: '',
+            colors: [{ hex: '#c0c0c0', label: 'Metallic' }, { hex: '#333333' }],
+          },
+        ]),
+      }),
+    });
+
+    const warnSpy = spyOnConsoleWarn();
+    const unlabeled = wrapper.findAll('.element-sidebar__color-segment')[1]!;
+    await unlabeled.trigger('pointermove', { pointerType: 'mouse' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
+
+    await unlabeled.trigger('click');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
 
     document.body.innerHTML = '';
   });
