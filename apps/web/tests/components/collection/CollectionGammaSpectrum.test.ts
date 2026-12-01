@@ -598,6 +598,7 @@ describe('CollectionGammaSpectrum', () => {
   });
 
   it('toggles the y-scale between linear and log in the modal', async () => {
+    const warnSpy = spyOnConsoleWarn();
     const wrapper = await mountSpectrum();
     await wrapper.find('.collection-gamma-spectrum__trigger').trigger('click');
     await new Promise((r) => setTimeout(r, 0));
@@ -614,6 +615,9 @@ describe('CollectionGammaSpectrum', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(buttons[0]!.getAttribute('aria-pressed')).toBe('true');
     expect(buttons[1]!.getAttribute('aria-pressed')).toBe('false');
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
   });
 
   it('adjusts the smoothing radius via the filter slider', async () => {

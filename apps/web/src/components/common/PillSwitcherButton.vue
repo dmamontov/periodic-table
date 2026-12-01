@@ -1,23 +1,34 @@
 <script setup lang="ts">
+import { ToggleGroupItem } from 'reka-ui';
+import { useId } from 'vue';
+
 defineProps<{
   active?: boolean;
   ariaLabel?: string;
 }>();
 
 defineEmits<{ click: [] }>();
+
+// ToggleGroupItem requires a value. Consumers never bind one (they toggle the active prop
+// themselves), so each button registers a unique synthetic value and the group model stays
+// consumer-agnostic; reka's roving-focus bookkeeping is the only thing reading it.
+const value = useId();
 </script>
 
 <template>
-  <button
-    type="button"
-    class="pill-switcher-btn"
-    :class="{ 'pill-switcher-btn--active': active }"
-    :aria-pressed="active"
-    :aria-label="ariaLabel"
-    @click="$emit('click')"
-  >
-    <slot />
-  </button>
+  <ToggleGroupItem :value="value" as-child>
+    <button
+      type="button"
+      class="pill-switcher-btn"
+      :class="{ 'pill-switcher-btn--active': active }"
+      :aria-pressed="active"
+      :aria-label="ariaLabel"
+      :data-state="active ? 'on' : 'off'"
+      @click="$emit('click')"
+    >
+      <slot />
+    </button>
+  </ToggleGroupItem>
 </template>
 
 <style scoped>
