@@ -2,7 +2,10 @@ import './styles/index.css';
 import { initializeCatalog } from './catalog/current';
 import { catalogClient } from './catalog/network';
 import { fetchCatalog, readOfflineCatalog, synchronizeCatalog } from './catalog/offline';
-import { setupPwa } from './plugins';
+// import from the plugins/pwa subfolder, not the plugins barrel: the barrel
+// pulls router/locale, whose catalog consumers evaluate before initializeCatalog
+// captures the real catalog. app/index.ts is the only barrel consumer.
+import { setupPwa } from './plugins/pwa';
 
 async function start() {
   setupPwa();
