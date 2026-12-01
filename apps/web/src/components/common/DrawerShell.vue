@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { toRef, useTemplateRef } from 'vue';
-import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
+import { DialogContent, DialogPortal, DialogRoot } from 'reka-ui';
 
-const props = defineProps<{
+defineProps<{
   isOpen: boolean;
   closeLabel: string;
   /** Class applied to the drawer's own <aside> (not just the wrapping Teleport root) — needed since Teleport content isn't a reliable target for automatic attr fallthrough. */
@@ -11,35 +10,37 @@ const props = defineProps<{
 
 const emit = defineEmits<{ close: [] }>();
 
-const panelRef = useTemplateRef<HTMLElement>('panelRef');
-
-useModalFocusTrap(toRef(props, 'isOpen'), panelRef, () => emit('close'));
+// reka returns focus on close only while focus never left the dialog scope. A real backdrop
+// click focuses the backdrop button (outside the scope), so blur it first: reka treats focus
+// dropped to <body> as "not moved on" and still restores it to the element focused before open.
+function onBackdropClick(event: MouseEvent): void {
+  (event.currentTarget as HTMLElement).blur();
+  emit('close');
+}
 </script>
 
 <template>
-  <Teleport to="body">
-    <Transition name="drawer-shell-backdrop">
-      <button
-        v-if="isOpen"
-        type="button"
-        class="drawer-shell__backdrop"
-        :aria-label="closeLabel"
-        @click="emit('close')"
-      />
-    </Transition>
+  <!-- modal=false on purpose: this drawer must keep body scroll usable, exactly like the pre-reka version. -->
+  <DialogRoot :open="isOpen" :modal="false" @update:open="emit('close')">
+    <DialogPortal>
+      <Transition name="drawer-shell-backdrop">
+        <button
+          v-if="isOpen"
+          type="button"
+          class="drawer-shell__backdrop"
+          :aria-label="closeLabel"
+          @click="onBackdropClick"
+        />
+      </Transition>
 
-    <aside
-      ref="panelRef"
-      class="drawer-shell"
-      :class="[panelClass, { 'drawer-shell--open': isOpen }]"
-      :aria-hidden="!isOpen"
-      role="dialog"
-      aria-modal="true"
-      tabindex="-1"
-    >
-      <slot />
-    </aside>
-  </Teleport>
+      <!-- Outside-dismissal stays with the backdrop button only: interactOutside is prevented so neither pointer-down nor focus-outside closes the drawer behind this component's back. -->
+      <DialogContent as-child force-mount tabindex="-1" @interact-outside.prevent>
+        <aside class="drawer-shell" :class="[panelClass, { 'drawer-shell--open': isOpen }]" :aria-hidden="!isOpen">
+          <slot />
+        </aside>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
 </template>
 
 <style scoped>

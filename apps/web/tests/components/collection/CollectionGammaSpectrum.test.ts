@@ -437,6 +437,19 @@ describe('CollectionGammaSpectrum', () => {
     );
   });
 
+  it('stays open on a pointerdown outside the panel (dismissal is the backdrop button only)', async () => {
+    const wrapper = await mountSpectrum();
+    await wrapper.find('.collection-gamma-spectrum__trigger').trigger('click');
+    await new Promise((r) => setTimeout(r, 0));
+
+    document.body
+      .querySelector('.gamma-spectrum-modal__backdrop')
+      ?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(document.body.querySelector('.gamma-spectrum-modal')).not.toBeNull();
+  });
+
   it('closes the modal via the close button, backdrop, and Escape', async () => {
     const wrapper = await mountSpectrum();
 

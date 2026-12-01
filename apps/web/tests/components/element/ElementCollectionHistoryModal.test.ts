@@ -119,6 +119,19 @@ describe('ElementCollectionHistoryModal', () => {
     expect(document.body.querySelector('.collection-history-modal')).not.toBeNull();
   });
 
+  it('stays open on a pointerdown outside the panel (dismissal is the backdrop button only)', async () => {
+    const wrapper = mountModal(RICH_ELEMENT);
+    await wrapper.find('.element-collection-history-trigger').trigger('click');
+    await new Promise((r) => setTimeout(r, 0));
+
+    document.body
+      .querySelector('.collection-history-modal__backdrop')
+      ?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    await wrapper.vm.$nextTick();
+
+    expect(document.body.querySelector('.collection-history-modal')).not.toBeNull();
+  });
+
   it('closes on backdrop click, close button, and Escape', async () => {
     const wrapper = mountModal(RICH_ELEMENT);
     await wrapper.find('.element-collection-history-trigger').trigger('click');

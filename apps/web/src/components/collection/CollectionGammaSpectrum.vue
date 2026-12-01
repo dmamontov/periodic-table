@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, useTemplateRef, watch } from 'vue';
+import { DialogContent, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { getCollectionSpectrum } from '../../utils/collection/spectrumLoader';
 import { useLocale } from '../../locales';
 import { cyclicIndex } from '../../utils/cyclicIndex';
 import { resolveLocalizedLabel, type LocalizedLabel } from '../../utils/localizedLabel';
 import { useSpectrumDisplay } from '../../hooks/useSpectrumDisplay';
 import { useDismissibleTooltip } from '../../hooks/useDismissibleTooltip';
-import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
 import { COLLECTION_COLOR } from '../../theme/colors';
 import type { CollectionSpectrumData } from '../../typings/collection/spectrum';
 import type { SpectrumAnnotation } from '../../typings/collection/collection';
@@ -236,8 +236,13 @@ watch(isZoomed, (open) => {
 
 onUnmounted(() => document.removeEventListener('keydown', onArrowKeydown));
 
-const modalPanelEl = useTemplateRef<HTMLElement>('modalPanelEl');
-useModalFocusTrap(isZoomed, modalPanelEl, closeZoom);
+// reka returns focus on close only while focus never left the dialog scope. A real backdrop
+// click focuses the backdrop button (outside the scope), so blur it first: reka treats focus
+// dropped to <body> as "not moved on" and still restores it to the element focused before open.
+function onBackdropClick(event: MouseEvent): void {
+  (event.currentTarget as HTMLElement).blur();
+  closeZoom();
+}
 </script>
 
 <template>
@@ -294,173 +299,174 @@ useModalFocusTrap(isZoomed, modalPanelEl, closeZoom);
       {{ ownNote }}
     </p>
 
-    <Teleport to="body">
-      <Transition name="gamma-spectrum-modal-backdrop">
-        <button
-          v-if="isZoomed"
-          type="button"
-          class="gamma-spectrum-modal__backdrop"
-          :aria-label="tSidebar('close')"
-          @click="closeZoom"
-        />
-      </Transition>
-      <Transition name="gamma-spectrum-modal-panel">
-        <div
-          v-if="isZoomed"
-          ref="modalPanelEl"
-          class="gamma-spectrum-modal"
-          role="dialog"
-          aria-modal="true"
-          tabindex="-1"
-        >
-          <div class="gamma-spectrum-modal__header">
-            <ElementSpectrumHeading
-              v-if="activeSymbol"
-              :symbol="activeSymbol"
-              :name="activeName ?? ''"
-              :accent="modalAccent"
-              :origin-html="activeOriginHtml"
-              :sample-label="activeSampleLabel"
-              :is-current="activeIsCurrent"
-              :is-past="activeIsPast"
-              :retained="activeRetained"
-              :is-alternate="activeIsAlternate"
-            />
-            <CloseButton class="gamma-spectrum-modal__close" :aria-label="tSidebar('close')" @click="closeZoom" />
-          </div>
+    <!-- modal=false on purpose: the page behind the zoom modal must keep body scroll usable, exactly like the pre-reka version. -->
+    <DialogRoot :open="isZoomed" :modal="false" @update:open="closeZoom">
+      <DialogPortal>
+        <Transition name="gamma-spectrum-modal-backdrop">
+          <button
+            v-if="isZoomed"
+            type="button"
+            class="gamma-spectrum-modal__backdrop"
+            :aria-label="tSidebar('close')"
+            @click="onBackdropClick"
+          />
+        </Transition>
+        <!-- Outside-dismissal stays with the backdrop button only: interactOutside is prevented so neither pointer-down nor focus-outside closes the modal behind this component's back. -->
+        <Transition name="gamma-spectrum-modal-panel">
+          <DialogContent v-if="isZoomed" as-child force-mount tabindex="-1" @interact-outside.prevent>
+            <div class="gamma-spectrum-modal">
+              <div class="gamma-spectrum-modal__header">
+                <DialogTitle as-child>
+                  <ElementSpectrumHeading
+                    v-if="activeSymbol"
+                    :symbol="activeSymbol"
+                    :name="activeName ?? ''"
+                    :accent="modalAccent"
+                    :origin-html="activeOriginHtml"
+                    :sample-label="activeSampleLabel"
+                    :is-current="activeIsCurrent"
+                    :is-past="activeIsPast"
+                    :retained="activeRetained"
+                    :is-alternate="activeIsAlternate"
+                  />
+                </DialogTitle>
+                <CloseButton class="gamma-spectrum-modal__close" :aria-label="tSidebar('close')" @click="closeZoom" />
+              </div>
 
-          <div class="gamma-spectrum-modal__chart-wrap">
-            <button
-              v-if="canNavigate"
-              type="button"
-              class="gamma-spectrum-modal__nav gamma-spectrum-modal__nav--prev"
-              :aria-label="tSidebar('collectionSpectrumPrev')"
-              @click="navigatePrev"
-            >
-              <AppIcon name="caret-left" />
-            </button>
-
-            <GammaSpectrumChartSvg
-              v-if="modalChart && modalSpectrum"
-              class="gamma-spectrum-modal__chart"
-              :chart="modalChart"
-              :spectrum-id="activeSpectrumId"
-              :accent="modalAccent"
-              :sample-label="modalSpectrum.sample"
-              :duration-label="modalDurationLabel"
-              :cps-label="modalCpsLabel"
-            />
-
-            <button
-              v-if="canNavigate"
-              type="button"
-              class="gamma-spectrum-modal__nav gamma-spectrum-modal__nav--next"
-              :aria-label="tSidebar('collectionSpectrumNext')"
-              @click="navigateNext"
-            >
-              <AppIcon name="caret-right" />
-            </button>
-          </div>
-
-          <div class="gamma-spectrum-modal__toolbar">
-            <PillSwitcherGroup
-              class="gamma-spectrum-modal__scale-group"
-              :aria-label="tSidebar('collectionSpectrumScale')"
-            >
-              <PillSwitcherButton
-                class="gamma-spectrum-modal__scale-btn"
-                :active="modalYScale === 'linear'"
-                :aria-label="tSidebar('collectionSpectrumScaleLinear')"
-                @click="modalYScale = 'linear'"
-              >
-                {{ tSidebar('collectionSpectrumScaleLinear') }}
-              </PillSwitcherButton>
-              <PillSwitcherButton
-                class="gamma-spectrum-modal__scale-btn"
-                :active="modalYScale === 'log'"
-                :aria-label="tSidebar('collectionSpectrumScaleLog')"
-                @click="modalYScale = 'log'"
-              >
-                {{ tSidebar('collectionSpectrumScaleLog') }}
-              </PillSwitcherButton>
-            </PillSwitcherGroup>
-            <label class="gamma-spectrum-modal__filter">
-              <span class="gamma-spectrum-modal__filter-label">{{ tSidebar('collectionSpectrumFilter') }}</span>
-              <input
-                v-model.number="modalSmoothing"
-                type="range"
-                min="0"
-                :max="SPECTRUM_SMOOTHING_MAX"
-                step="1"
-                class="gamma-spectrum-modal__filter-slider"
-              />
-              <span class="gamma-spectrum-modal__filter-value">{{ modalSmoothing }}</span>
-            </label>
-            <a
-              v-if="modalXmlDownload"
-              class="collection-gamma-spectrum__download gamma-spectrum-modal__download"
-              :href="modalXmlDownload.href"
-              :download="modalXmlDownload.filename"
-            >
-              {{ tSidebar('collectionSpectrumDownload') }}
-            </a>
-          </div>
-
-          <div class="gamma-spectrum-modal__info">
-            <p class="collection-gamma-spectrum__caption gamma-spectrum-modal__meta">
-              {{ modalCaption }}
-              <span
-                v-if="activeLeadShielded"
-                ref="modalLeadIconEl"
-                class="collection-gamma-spectrum__lead-icon-wrap"
-                @keydown="modalLeadTooltip.onKeydown"
-                @pointerenter="modalLeadTooltip.onPointerEnter"
-                @pointerleave="modalLeadTooltip.onPointerLeave"
-              >
+              <div class="gamma-spectrum-modal__chart-wrap">
                 <button
+                  v-if="canNavigate"
                   type="button"
-                  class="collection-gamma-spectrum__lead-icon"
-                  :aria-label="tSidebar('collectionSpectrumLeadShielded')"
-                  @click.stop="modalLeadTooltip.toggle"
+                  class="gamma-spectrum-modal__nav gamma-spectrum-modal__nav--prev"
+                  :aria-label="tSidebar('collectionSpectrumPrev')"
+                  @click="navigatePrev"
                 >
-                  <AppIcon name="shield-check" />
+                  <AppIcon name="caret-left" />
                 </button>
-                <TooltipBubble :tooltip="modalLeadTooltip">{{
-                  tSidebar('collectionSpectrumLeadShielded')
-                }}</TooltipBubble>
-              </span>
-            </p>
-            <p v-if="activeNote" class="collection-gamma-spectrum__note">
-              <span class="collection-gamma-spectrum__note-label">{{ tSidebar('collectionSpectrumNote') }}:</span>
-              {{ activeNote }}
-            </p>
-            <template v-if="modalSpectrum && activeAnnotations?.length">
-              <p
-                v-if="activeBackgroundSpectrumId && !modalBackground"
-                class="collection-gamma-spectrum__note"
-                role="status"
-              >
-                {{
-                  tSidebar(
-                    modalBackgroundPending
-                      ? 'collectionSpectrumBackgroundLoading'
-                      : 'collectionSpectrumBackgroundUnavailable',
-                  )
-                }}
-              </p>
-              <GammaSpectrumPeakTable
-                v-else
-                :key="activeSpectrumId"
-                class="gamma-spectrum-modal__peaks"
-                :spectrum="modalSpectrum"
-                :annotations="activeAnnotations"
-                :background="modalBackground"
-              />
-            </template>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
+
+                <GammaSpectrumChartSvg
+                  v-if="modalChart && modalSpectrum"
+                  class="gamma-spectrum-modal__chart"
+                  :chart="modalChart"
+                  :spectrum-id="activeSpectrumId"
+                  :accent="modalAccent"
+                  :sample-label="modalSpectrum.sample"
+                  :duration-label="modalDurationLabel"
+                  :cps-label="modalCpsLabel"
+                />
+
+                <button
+                  v-if="canNavigate"
+                  type="button"
+                  class="gamma-spectrum-modal__nav gamma-spectrum-modal__nav--next"
+                  :aria-label="tSidebar('collectionSpectrumNext')"
+                  @click="navigateNext"
+                >
+                  <AppIcon name="caret-right" />
+                </button>
+              </div>
+
+              <div class="gamma-spectrum-modal__toolbar">
+                <PillSwitcherGroup
+                  class="gamma-spectrum-modal__scale-group"
+                  :aria-label="tSidebar('collectionSpectrumScale')"
+                >
+                  <PillSwitcherButton
+                    class="gamma-spectrum-modal__scale-btn"
+                    :active="modalYScale === 'linear'"
+                    :aria-label="tSidebar('collectionSpectrumScaleLinear')"
+                    @click="modalYScale = 'linear'"
+                  >
+                    {{ tSidebar('collectionSpectrumScaleLinear') }}
+                  </PillSwitcherButton>
+                  <PillSwitcherButton
+                    class="gamma-spectrum-modal__scale-btn"
+                    :active="modalYScale === 'log'"
+                    :aria-label="tSidebar('collectionSpectrumScaleLog')"
+                    @click="modalYScale = 'log'"
+                  >
+                    {{ tSidebar('collectionSpectrumScaleLog') }}
+                  </PillSwitcherButton>
+                </PillSwitcherGroup>
+                <label class="gamma-spectrum-modal__filter">
+                  <span class="gamma-spectrum-modal__filter-label">{{ tSidebar('collectionSpectrumFilter') }}</span>
+                  <input
+                    v-model.number="modalSmoothing"
+                    type="range"
+                    min="0"
+                    :max="SPECTRUM_SMOOTHING_MAX"
+                    step="1"
+                    class="gamma-spectrum-modal__filter-slider"
+                  />
+                  <span class="gamma-spectrum-modal__filter-value">{{ modalSmoothing }}</span>
+                </label>
+                <a
+                  v-if="modalXmlDownload"
+                  class="collection-gamma-spectrum__download gamma-spectrum-modal__download"
+                  :href="modalXmlDownload.href"
+                  :download="modalXmlDownload.filename"
+                >
+                  {{ tSidebar('collectionSpectrumDownload') }}
+                </a>
+              </div>
+
+              <div class="gamma-spectrum-modal__info">
+                <p class="collection-gamma-spectrum__caption gamma-spectrum-modal__meta">
+                  {{ modalCaption }}
+                  <span
+                    v-if="activeLeadShielded"
+                    ref="modalLeadIconEl"
+                    class="collection-gamma-spectrum__lead-icon-wrap"
+                    @keydown="modalLeadTooltip.onKeydown"
+                    @pointerenter="modalLeadTooltip.onPointerEnter"
+                    @pointerleave="modalLeadTooltip.onPointerLeave"
+                  >
+                    <button
+                      type="button"
+                      class="collection-gamma-spectrum__lead-icon"
+                      :aria-label="tSidebar('collectionSpectrumLeadShielded')"
+                      @click.stop="modalLeadTooltip.toggle"
+                    >
+                      <AppIcon name="shield-check" />
+                    </button>
+                    <TooltipBubble :tooltip="modalLeadTooltip">{{
+                      tSidebar('collectionSpectrumLeadShielded')
+                    }}</TooltipBubble>
+                  </span>
+                </p>
+                <p v-if="activeNote" class="collection-gamma-spectrum__note">
+                  <span class="collection-gamma-spectrum__note-label">{{ tSidebar('collectionSpectrumNote') }}:</span>
+                  {{ activeNote }}
+                </p>
+                <template v-if="modalSpectrum && activeAnnotations?.length">
+                  <p
+                    v-if="activeBackgroundSpectrumId && !modalBackground"
+                    class="collection-gamma-spectrum__note"
+                    role="status"
+                  >
+                    {{
+                      tSidebar(
+                        modalBackgroundPending
+                          ? 'collectionSpectrumBackgroundLoading'
+                          : 'collectionSpectrumBackgroundUnavailable',
+                      )
+                    }}
+                  </p>
+                  <GammaSpectrumPeakTable
+                    v-else
+                    :key="activeSpectrumId"
+                    class="gamma-spectrum-modal__peaks"
+                    :spectrum="modalSpectrum"
+                    :annotations="activeAnnotations"
+                    :background="modalBackground"
+                  />
+                </template>
+              </div>
+            </div>
+          </DialogContent>
+        </Transition>
+      </DialogPortal>
+    </DialogRoot>
   </div>
 </template>
 
