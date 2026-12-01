@@ -154,7 +154,7 @@ describe('searchElements', () => {
     expect(results.map((e) => e.symbol)).toEqual(['Ll', 'Mm']);
   });
 
-  it('matches an element only once when several candidates hit, keeping the best rank', () => {
+  it('matches an element only once when several candidates hit', () => {
     const results = searchElements('ec', fixtureElements, fixtureMessages);
     expect(results.map((e) => e.symbol)).toEqual(['Ee']);
   });
