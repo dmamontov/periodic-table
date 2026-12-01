@@ -3,9 +3,9 @@ import { computed, onUnmounted, ref, watch } from 'vue';
 import { DialogContent, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { getCollectionSpectrum } from '../../utils/collection/spectrumLoader';
 import { useLocale } from '../../locales';
-import { cyclicIndex } from '../../utils/cyclicIndex';
 import { resolveLocalizedLabel, type LocalizedLabel } from '../../utils/localizedLabel';
 import { useSpectrumDisplay } from '../../hooks/useSpectrumDisplay';
+import { useCyclicPager } from '../../hooks/useCyclicPager';
 import { COLLECTION_COLOR } from '../../theme/colors';
 import type { CollectionSpectrumData } from '../../typings/collection/spectrum';
 import type { SpectrumAnnotation } from '../../typings/collection/collection';
@@ -61,9 +61,8 @@ const props = defineProps<{
 
 const { tSidebar, messages, locale } = useLocale();
 
-const activeIndex = ref(props.siblingIndex ?? 0);
 const siblingCount = computed(() => props.siblings?.length ?? 0);
-const canNavigate = computed(() => siblingCount.value > 1);
+const { index: activeIndex, canNavigate, navigate, goTo } = useCyclicPager(siblingCount, props.siblingIndex ?? 0);
 const activeSibling = computed(() => props.siblings?.[activeIndex.value]);
 
 const activeSpectrumId = computed(() => activeSibling.value?.spectrumId ?? props.spectrumId);
@@ -98,11 +97,6 @@ const leadOpen = ref(false);
 const modalLeadOpen = ref(false);
 const accent = computed(() => props.accentColor ?? COLLECTION_COLOR);
 const modalAccent = computed(() => activeSibling.value?.color ?? accent.value);
-
-function navigate(delta: number) {
-  if (!canNavigate.value) return;
-  activeIndex.value = cyclicIndex(activeIndex.value, delta, siblingCount.value);
-}
 
 function navigatePrev() {
   navigate(-1);
@@ -209,7 +203,7 @@ const {
 );
 
 function openZoom() {
-  activeIndex.value = props.siblingIndex ?? 0;
+  goTo(props.siblingIndex ?? 0);
   isZoomed.value = true;
 }
 
