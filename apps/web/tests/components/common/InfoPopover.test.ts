@@ -125,6 +125,34 @@ describe('InfoPopover', () => {
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
   });
 
+  it('closes on a pointerdown on the open bubble itself, and re-opens from the trigger', async () => {
+    const warnSpy = spyOnConsoleWarn();
+    const wrapper = await mountHarness();
+    const trigger = wrapper.find('[data-testid="trigger"]');
+    await trigger.trigger('click');
+    await flush();
+    const bubble = document.body.querySelector('.info-tooltip__bubble');
+    expect(bubble).not.toBeNull();
+
+    // Pre-reka, the teleported bubble was never inside the trigger root, so a pointerdown on it
+    // dismissed the tooltip too.
+    bubble!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await flush();
+    expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
+
+    await trigger.trigger('click');
+    await flush();
+    expect(document.body.querySelector('.info-tooltip__bubble')).not.toBeNull();
+
+    // Ends closed: reka's dismissable-layer registry must not carry an open layer into the next test.
+    await trigger.trigger('click');
+    await flush();
+    expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
+  });
+
   it('closes on Escape', async () => {
     const wrapper = await mountHarness();
     await wrapper.find('[data-testid="trigger"]').trigger('click');

@@ -14,6 +14,13 @@ function onPointerEnter(event: PointerEvent) {
 function onPointerLeave(event: PointerEvent) {
   if (event.pointerType === 'mouse') open.value = false;
 }
+
+// Pre-reka, the bubble was teleported outside the trigger root, so the document-level pointerdown
+// dismissal also fired for pointerdowns on the bubble itself. reka treats its content as the
+// dismissable layer and never dismisses on pointerdowns inside it, so restore that behavior here.
+function onContentPointerDown() {
+  open.value = false;
+}
 </script>
 
 <template>
@@ -31,6 +38,7 @@ function onPointerLeave(event: PointerEvent) {
           align="center"
           :side-offset="6"
           :collision-padding="8"
+          @pointerdown="onContentPointerDown"
           @open-auto-focus.prevent
           @close-auto-focus.prevent
         >

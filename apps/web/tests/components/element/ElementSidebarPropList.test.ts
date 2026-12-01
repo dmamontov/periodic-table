@@ -208,13 +208,15 @@ describe('ElementSidebarPropList', () => {
     expect(segments[0]!.classes()).toContain('element-sidebar__color-swatch--metallic');
 
     await segments[0]!.trigger('pointermove', { pointerType: 'mouse' });
-    await new Promise((r) => setTimeout(r, 0));
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe('Metallic');
 
     await segments[0]!.trigger('pointerleave', { pointerType: 'mouse' });
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
 
     await segments[0]!.trigger('click');
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe('Metallic');
 
     await segments[0]!.trigger('click');
@@ -246,17 +248,17 @@ describe('ElementSidebarPropList', () => {
     const warnSpy = spyOnConsoleWarn();
     const segments = wrapper.findAll('.element-sidebar__color-segment');
     await segments[0]!.trigger('pointermove', { pointerType: 'mouse' });
-    await new Promise((r) => setTimeout(r, 0));
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe('Metallic');
 
     await segments[1]!.trigger('pointermove', { pointerType: 'mouse' });
-    await new Promise((r) => setTimeout(r, 0));
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe('Oxidized');
 
     // A real pointer moving from the first segment to the second fires the first one's pointerleave
     // after the second tooltip already took over; that stale close must not close the new tooltip.
     await segments[0]!.trigger('pointerleave', { pointerType: 'mouse' });
-    await new Promise((r) => setTimeout(r, 0));
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe('Oxidized');
 
     expectNoRekaWarnings(warnSpy);
@@ -281,11 +283,11 @@ describe('ElementSidebarPropList', () => {
     const warnSpy = spyOnConsoleWarn();
     const unlabeled = wrapper.findAll('.element-sidebar__color-segment')[1]!;
     await unlabeled.trigger('pointermove', { pointerType: 'mouse' });
-    await new Promise((r) => setTimeout(r, 0));
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
 
     await unlabeled.trigger('click');
-    await new Promise((r) => setTimeout(r, 0));
+    await flush();
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
 
     expectNoRekaWarnings(warnSpy);

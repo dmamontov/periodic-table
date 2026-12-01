@@ -148,6 +148,26 @@ describe('ElementProductionMap', () => {
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
   });
 
+  it('closes on a pointerdown on the open bubble itself', async () => {
+    const warnSpy = spyOnConsoleWarn();
+    const wrapper = mountMap([{ country: 'us', share: '40' }]);
+
+    const active = wrapper.find('path.element-production-map__country--active');
+    await active.trigger('pointerenter', { pointerType: 'mouse' });
+    await flush();
+    const bubble = document.body.querySelector('.info-tooltip__bubble');
+    expect(bubble).not.toBeNull();
+
+    // Pre-reka, the teleported bubble was never inside the trigger root, so a pointerdown on it
+    // dismissed the tooltip too.
+    bubble!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await flush();
+    expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
+  });
+
   it('keeps the tooltip open on a pointerdown on the anchored country itself, letting the click toggle it closed', async () => {
     const warnSpy = spyOnConsoleWarn();
     const wrapper = mountMap([{ country: 'us', share: '40' }]);

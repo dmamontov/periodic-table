@@ -223,7 +223,7 @@ describe('CollectionGammaSpectrum', () => {
     expect(wrapper.find('.collection-gamma-spectrum').exists()).toBe(false);
   });
 
-  it('shows the lead-shielded icon with a tooltip on hover/keydown/click, only when leadShielded is true', async () => {
+  it('shows the lead-shielded icon with a tooltip on hover and click, only when leadShielded is true', async () => {
     const warnSpy = spyOnConsoleWarn();
     const wrapper = await mountSpectrum({ leadShielded: true });
     const wrap = wrapper.find('.collection-gamma-spectrum__lead-icon-wrap');
@@ -238,7 +238,6 @@ describe('CollectionGammaSpectrum', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
 
-    await wrap.trigger('keydown', { key: 'Escape' });
     await wrap.find('.collection-gamma-spectrum__lead-icon').trigger('click');
     await new Promise((r) => setTimeout(r, 0));
     expect(document.body.querySelector('.info-tooltip__bubble')).not.toBeNull();

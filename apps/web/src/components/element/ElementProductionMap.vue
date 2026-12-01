@@ -58,6 +58,13 @@ function onTooltipPointerDownOutside(event: Event) {
   if (tooltipAnchor.value?.contains(originalEvent.target as Node)) event.preventDefault();
 }
 
+// Pre-reka, the bubble was teleported outside the trigger root, so the document-level pointerdown
+// dismissal also fired for pointerdowns on the bubble itself. reka treats its content as the
+// dismissable layer and never dismisses on pointerdowns inside it, so restore that behavior here.
+function onTooltipContentPointerDown() {
+  tooltipOpen.value = false;
+}
+
 function locationAttributes(location: Location) {
   const entry = props.countries.find((c) => c.country === location.id);
   /* v8 ignore next -- both branches are exercised (tests/components/element/ElementProductionMap.test.ts
@@ -108,6 +115,7 @@ function locationAttributes(location: Location) {
             align="center"
             :side-offset="6"
             :collision-padding="8"
+            @pointerdown="onTooltipContentPointerDown"
             @pointer-down-outside="onTooltipPointerDownOutside"
           >
             <InfoTooltipBubble>{{ tooltipText }}</InfoTooltipBubble>
