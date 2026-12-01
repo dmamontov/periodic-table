@@ -33,9 +33,10 @@ ARG VITE_COLLECTION_NAME_ZH
 COPY --from=sitemap /sitemap.xml /app/apps/web/public/sitemap.xml
 RUN pnpm --dir apps/web run build
 
-FROM nginx:1.31-alpine AS production
-ENV API_UPSTREAM=api:8080
-ENV NGINX_ENVSUBST_FILTER=API_UPSTREAM
-COPY --chmod=644 apps/web/nginx.conf /etc/nginx/templates/default.conf.template
+FROM alpine:3.24 AS production
+RUN apk add --no-cache nginx=1.30.8-r1 nginx-mod-http-brotli=1.30.8-r1 \
+    && mkdir -p /var/cache/nginx/catalog
+COPY --chmod=644 apps/web/nginx.conf /etc/nginx/http.d/default.conf
 COPY --from=build --chmod=0555 /app/apps/web/dist /usr/share/nginx/html
 EXPOSE 3000
+CMD ["nginx", "-g", "daemon off;"]
