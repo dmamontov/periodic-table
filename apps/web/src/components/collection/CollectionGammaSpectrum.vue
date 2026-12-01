@@ -182,48 +182,54 @@ function onBackdropClick(event: MouseEvent): void {
 </script>
 
 <template>
-  <div v-if="chart && spectrum" class="collection-gamma-spectrum">
-    <button
-      type="button"
-      class="collection-gamma-spectrum__trigger"
-      :aria-label="tSidebar('collectionSpectrumZoom')"
-      @click="openZoom"
-    >
-      <GammaSpectrumChartSvg
-        class="collection-gamma-spectrum__chart"
-        :chart="chart"
-        :spectrum-id="spectrumId"
-        :accent="accent"
-        :sample-label="spectrum.sample"
-        :duration-label="durationLabel"
-        :cps-label="cpsLabel"
-      />
-    </button>
-    <div class="collection-gamma-spectrum__footer">
-      <p class="collection-gamma-spectrum__caption">
-        {{ caption }}
-        <InfoPopover v-if="leadShielded" v-model:open="leadOpen">
-          <template #trigger>
-            <span class="collection-gamma-spectrum__lead-icon-wrap">
-              <button
-                type="button"
-                class="collection-gamma-spectrum__lead-icon"
-                :aria-label="tSidebar('collectionSpectrumLeadShielded')"
-              >
-                <AppIcon name="shield-check" />
-              </button>
-            </span> </template
-          >{{ tSidebar('collectionSpectrumLeadShielded') }}
-        </InfoPopover>
-      </p>
-      <a
-        v-if="xmlDownload"
-        class="collection-gamma-spectrum__download"
-        :href="xmlDownload.href"
-        :download="xmlDownload.filename"
+  <div class="collection-gamma-spectrum">
+    <template v-if="chart && spectrum">
+      <button
+        type="button"
+        class="collection-gamma-spectrum__trigger"
+        :aria-label="tSidebar('collectionSpectrumZoom')"
+        @click="openZoom"
       >
-        {{ tSidebar('collectionSpectrumDownload') }}
-      </a>
+        <GammaSpectrumChartSvg
+          class="collection-gamma-spectrum__chart"
+          :chart="chart"
+          :spectrum-id="spectrumId"
+          :accent="accent"
+          :sample-label="spectrum.sample"
+          :duration-label="durationLabel"
+          :cps-label="cpsLabel"
+        />
+      </button>
+      <div class="collection-gamma-spectrum__footer">
+        <p class="collection-gamma-spectrum__caption">
+          {{ caption }}
+          <InfoPopover v-if="leadShielded" v-model:open="leadOpen">
+            <template #trigger>
+              <span class="collection-gamma-spectrum__lead-icon-wrap">
+                <button
+                  type="button"
+                  class="collection-gamma-spectrum__lead-icon"
+                  :aria-label="tSidebar('collectionSpectrumLeadShielded')"
+                >
+                  <AppIcon name="shield-check" />
+                </button>
+              </span> </template
+            >{{ tSidebar('collectionSpectrumLeadShielded') }}
+          </InfoPopover>
+        </p>
+        <a
+          v-if="xmlDownload"
+          class="collection-gamma-spectrum__download"
+          :href="xmlDownload.href"
+          :download="xmlDownload.filename"
+        >
+          {{ tSidebar('collectionSpectrumDownload') }}
+        </a>
+      </div>
+    </template>
+    <div v-else class="collection-gamma-spectrum__skeleton" aria-hidden="true">
+      <div class="collection-gamma-spectrum__skeleton-chart"></div>
+      <div class="collection-gamma-spectrum__skeleton-caption"></div>
     </div>
     <p v-if="ownNote" class="collection-gamma-spectrum__note">
       <span class="collection-gamma-spectrum__note-label">{{ tSidebar('collectionSpectrumNote') }}:</span>
@@ -461,6 +467,44 @@ function onBackdropClick(event: MouseEvent): void {
   align-items: center;
   gap: 12px;
   margin-top: 5px;
+}
+
+.collection-gamma-spectrum__skeleton-chart {
+  width: 100%;
+  aspect-ratio: 640 / 260;
+  border: 1px solid var(--color-chart-border);
+  border-radius: 6px;
+  background: var(--color-bg-muted);
+}
+
+.collection-gamma-spectrum__skeleton-caption {
+  width: 60%;
+  height: 11px;
+  margin-top: 5px;
+  border-radius: 3px;
+  background: var(--color-bg-muted);
+}
+
+.collection-gamma-spectrum__skeleton-chart,
+.collection-gamma-spectrum__skeleton-caption {
+  animation: collection-gamma-spectrum-skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes collection-gamma-spectrum-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collection-gamma-spectrum__skeleton-chart,
+  .collection-gamma-spectrum__skeleton-caption {
+    animation: none;
+  }
 }
 
 .collection-gamma-spectrum__note {

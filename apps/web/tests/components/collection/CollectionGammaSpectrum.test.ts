@@ -186,21 +186,33 @@ async function mountSpectrum(props: Record<string, unknown> = {}) {
 }
 
 describe('CollectionGammaSpectrum', () => {
-  it('renders nothing before the spectrum resolves', () => {
+  it('renders a skeleton before the spectrum resolves, without the real chart', () => {
     const wrapper = mountComponent(CollectionGammaSpectrum, { props: BASE_PROPS });
-    expect(wrapper.find('.collection-gamma-spectrum').exists()).toBe(false);
+    expect(wrapper.find('.collection-gamma-spectrum').exists()).toBe(true);
+    expect(wrapper.find('.collection-gamma-spectrum__skeleton').exists()).toBe(true);
+    expect(wrapper.find('.collection-gamma-spectrum__skeleton-chart').exists()).toBe(true);
+    expect(wrapper.find('.collection-gamma-spectrum__skeleton-caption').exists()).toBe(true);
+    expect(wrapper.find('.collection-gamma-spectrum__trigger').exists()).toBe(false);
   });
 
-  it('renders the chart/caption/duration/cps once the spectrum loads', async () => {
+  it('renders the own note while the spectrum is still loading', () => {
+    const wrapper = mountComponent(CollectionGammaSpectrum, { props: { ...BASE_PROPS, note: 'Pending note.' } });
+    expect(wrapper.find('.collection-gamma-spectrum__skeleton').exists()).toBe(true);
+    expect(wrapper.find('.collection-gamma-spectrum__note').text()).toContain('Pending note.');
+  });
+
+  it('replaces the skeleton with the chart/caption/duration/cps once the spectrum loads', async () => {
     const wrapper = await mountSpectrum();
     expect(wrapper.find('.collection-gamma-spectrum').exists()).toBe(true);
+    expect(wrapper.find('.collection-gamma-spectrum__skeleton').exists()).toBe(false);
     expect(wrapper.find('.gamma-spectrum-svg__readout').text()).toBe('3600 s');
     expect(wrapper.text()).toContain('Caption spectrum-fixture-09');
   });
 
-  it('renders nothing when the spectrum id resolves to no data', async () => {
+  it('renders the skeleton when the spectrum id resolves to no data', async () => {
     const wrapper = await mountSpectrum({ spectrumId: 'unknown-id' });
-    expect(wrapper.find('.collection-gamma-spectrum').exists()).toBe(false);
+    expect(wrapper.find('.collection-gamma-spectrum__skeleton').exists()).toBe(true);
+    expect(wrapper.find('.collection-gamma-spectrum__trigger').exists()).toBe(false);
   });
 
   it('shows the download link sourced from xmlDownload', async () => {
@@ -214,10 +226,11 @@ describe('CollectionGammaSpectrum', () => {
     expect(wrapper.find('.collection-gamma-spectrum__download').exists()).toBe(false);
   });
 
-  it('renders nothing when the spectrum fetch throws (e.g. an aborted chunk load)', async () => {
+  it('renders the skeleton when the spectrum fetch throws (e.g. an aborted chunk load)', async () => {
     failNextFetch();
     const wrapper = await mountSpectrum();
-    expect(wrapper.find('.collection-gamma-spectrum').exists()).toBe(false);
+    expect(wrapper.find('.collection-gamma-spectrum__skeleton').exists()).toBe(true);
+    expect(wrapper.find('.collection-gamma-spectrum__trigger').exists()).toBe(false);
   });
 
   it('shows the lead-shielded icon with a tooltip on hover and click, only when leadShielded is true', async () => {
