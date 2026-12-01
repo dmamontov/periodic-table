@@ -217,7 +217,14 @@ function onBackdropClick(event: MouseEvent): void {
       </Transition>
       <!-- Outside-dismissal stays with the backdrop button only: interactOutside is prevented so neither pointer-down nor focus-outside closes the modal behind this component's back. -->
       <Transition name="collection-history-modal-panel">
-        <DialogContent v-if="isOpen" as-child force-mount tabindex="-1" @interact-outside.prevent>
+        <DialogContent
+          v-if="isOpen"
+          :aria-describedby="undefined"
+          as-child
+          force-mount
+          tabindex="-1"
+          @interact-outside.prevent
+        >
           <div class="collection-history-modal">
             <div class="collection-history-modal__header">
               <div class="collection-history-modal__header-text">

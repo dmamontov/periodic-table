@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { DialogContent, DialogPortal, DialogRoot } from 'reka-ui';
+import { DialogContent, DialogPortal, DialogRoot, DialogTitle, VisuallyHidden } from 'reka-ui';
 
 defineProps<{
   isOpen: boolean;
   closeLabel: string;
+  /** Accessible dialog name (reka warns without a DialogTitle). Consumers own the visible heading; this mirrors its text for screen readers. */
+  title: string;
   /** Class applied to the drawer's own <aside> (not just the wrapping Teleport root) — needed since Teleport content isn't a reliable target for automatic attr fallthrough. */
   panelClass?: string;
 }>();
@@ -34,8 +36,11 @@ function onBackdropClick(event: MouseEvent): void {
       </Transition>
 
       <!-- Outside-dismissal stays with the backdrop button only: interactOutside is prevented so neither pointer-down nor focus-outside closes the drawer behind this component's back. -->
-      <DialogContent as-child force-mount tabindex="-1" @interact-outside.prevent>
+      <DialogContent :aria-describedby="undefined" as-child force-mount tabindex="-1" @interact-outside.prevent>
         <aside class="drawer-shell" :class="[panelClass, { 'drawer-shell--open': isOpen }]" :aria-hidden="!isOpen">
+          <VisuallyHidden>
+            <DialogTitle>{{ title }}</DialogTitle>
+          </VisuallyHidden>
           <slot />
         </aside>
       </DialogContent>

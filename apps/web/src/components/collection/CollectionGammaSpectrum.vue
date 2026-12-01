@@ -313,7 +313,14 @@ function onBackdropClick(event: MouseEvent): void {
         </Transition>
         <!-- Outside-dismissal stays with the backdrop button only: interactOutside is prevented so neither pointer-down nor focus-outside closes the modal behind this component's back. -->
         <Transition name="gamma-spectrum-modal-panel">
-          <DialogContent v-if="isZoomed" as-child force-mount tabindex="-1" @interact-outside.prevent>
+          <DialogContent
+            v-if="isZoomed"
+            :aria-describedby="undefined"
+            as-child
+            force-mount
+            tabindex="-1"
+            @interact-outside.prevent
+          >
             <div class="gamma-spectrum-modal">
               <div class="gamma-spectrum-modal__header">
                 <DialogTitle as-child>

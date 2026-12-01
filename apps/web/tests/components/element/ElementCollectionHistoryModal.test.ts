@@ -105,6 +105,20 @@ describe('ElementCollectionHistoryModal', () => {
     expect(document.body.querySelector('.collection-history-modal')).not.toBeNull();
   });
 
+  it('does not warn about a missing dialog description (aria-describedby is bound to undefined)', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const wrapper = mountModal(RICH_ELEMENT);
+      await wrapper.find('.element-collection-history-trigger').trigger('click');
+      await new Promise((r) => setTimeout(r, 0));
+
+      const messages = warnSpy.mock.calls.map((args) => args.map(String).join(' '));
+      expect(messages.filter((m) => m.includes('Description') || m.includes('DialogTitle'))).toEqual([]);
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+
   it('supports a custom trigger via the trigger slot', async () => {
     const wrapper = mountComponent(ElementCollectionHistoryModal, {
       props: { element: RICH_ELEMENT, elementName: 'Radium', displaySymbol: 'Ra' },
