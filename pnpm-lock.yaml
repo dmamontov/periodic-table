@@ -58,9 +58,6 @@ importers:
       workbox-routing:
         specifier: 7.4.1
         version: 7.4.1
-      workbox-window:
-        specifier: 7.4.1
-        version: 7.4.1
     devDependencies:
       '@bufbuild/protoc-gen-es':
         specifier: 2.2.5
