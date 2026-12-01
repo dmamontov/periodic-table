@@ -20,6 +20,19 @@ describe('ThemeSwitcher', () => {
     warnSpy.mockRestore();
   });
 
+  it('renders each button with its own and the consumer scope id, so scoped styles match', () => {
+    const warnSpy = spyOnConsoleWarn();
+    const wrapper = mountComponent(ThemeSwitcher);
+
+    for (const button of wrapper.findAll('button')) {
+      const scopeIds = Object.keys(button.attributes()).filter((name) => name.startsWith('data-v-'));
+      expect(scopeIds).toHaveLength(2);
+    }
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
+  });
+
   it('marks the matching theme as active and switches on click', async () => {
     const warnSpy = spyOnConsoleWarn();
     const wrapper = mountComponent(ThemeSwitcher);

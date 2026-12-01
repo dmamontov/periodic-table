@@ -15,6 +15,28 @@ describe('LanguageSwitcher', () => {
     warnSpy.mockRestore();
   });
 
+  it('renders each button with its own and the consumer scope id, so scoped styles match', () => {
+    const warnSpy = spyOnConsoleWarn();
+    const wrapper = mountComponent(LanguageSwitcher);
+
+    const buttons = wrapper.findAll('button');
+    expect(buttons).toHaveLength(3);
+    for (const button of buttons) {
+      const scopeIds = Object.keys(button.attributes()).filter((name) => name.startsWith('data-v-'));
+      expect(scopeIds).toHaveLength(2);
+      expect(button.classes()).toContain('lang-switcher__btn');
+      expect(button.classes()).toContain('pill-switcher-btn');
+    }
+
+    const group = wrapper.find('.pill-switcher-group');
+    const groupScopeIds = Object.keys(group.attributes()).filter((name) => name.startsWith('data-v-'));
+    expect(groupScopeIds.length).toBeGreaterThanOrEqual(2);
+    expect(group.classes()).toContain('pill-switcher-group');
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
+  });
+
   it('switches the active locale on click, updating the group aria-label to match', async () => {
     const warnSpy = spyOnConsoleWarn();
     const wrapper = mountComponent(LanguageSwitcher);

@@ -14,8 +14,6 @@ describe('PillSwitcherGroup', () => {
     });
 
     const group = wrapper.find('.pill-switcher-group');
-    // PillSwitcherGroup renders a fragment root (reka's hidden-input v-if comment trails the
-    // div), so assertions target the div rather than the wrapper root element.
     expect(group.attributes('role')).toBe('group');
     expect(group.attributes('aria-label')).toBe('Theme');
     expect(wrapper.find('button').text()).toBe('A');
@@ -28,6 +26,24 @@ describe('PillSwitcherGroup', () => {
     const warnSpy = spyOnConsoleWarn();
     const wrapper = mountComponent(PillSwitcherGroup);
     expect(wrapper.find('.pill-switcher-group').attributes('aria-label')).toBeUndefined();
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
+  });
+
+  it('keeps the pill-switcher-group class and consumer fallthrough attrs on the group div', () => {
+    const warnSpy = spyOnConsoleWarn();
+    const wrapper = mountComponent(PillSwitcherGroup, {
+      props: { ariaLabel: 'Theme' },
+      attrs: { class: 'header-switcher', 'data-testid': 'theme-switcher' },
+      slots: { default: '<button>A</button>' },
+    });
+
+    const group = wrapper.find('.pill-switcher-group');
+    expect(group.classes()).toContain('pill-switcher-group');
+    expect(group.classes()).toContain('header-switcher');
+    expect(group.attributes('data-testid')).toBe('theme-switcher');
+    expect(group.attributes('role')).toBe('group');
 
     expectNoRekaWarnings(warnSpy);
     warnSpy.mockRestore();
