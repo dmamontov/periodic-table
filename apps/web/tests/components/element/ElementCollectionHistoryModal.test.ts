@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import ElementCollectionHistoryModal from '../../../src/components/element/ElementCollectionHistoryModal.vue';
 import type { Element } from '../../../src/typings/element/element';
 import { localeMessages } from '../../../src/locales';
+import { expectNoRekaWarnings, spyOnConsoleWarn } from '../../helpers/consoleWarnSpy';
 import { mountComponent } from '../../helpers/mountComponent';
 
 // CollectionGammaSpectrum.vue (statically imported here) eagerly reads getCollectionSpectrum from
@@ -105,6 +106,16 @@ describe('ElementCollectionHistoryModal', () => {
     expect(document.body.querySelector('.collection-history-modal')).not.toBeNull();
   });
 
+  it('does not warn about a missing dialog description (aria-describedby is bound to undefined)', async () => {
+    const warnSpy = spyOnConsoleWarn();
+    const wrapper = mountModal(RICH_ELEMENT);
+    await wrapper.find('.element-collection-history-trigger').trigger('click');
+    await new Promise((r) => setTimeout(r, 0));
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
+  });
+
   it('supports a custom trigger via the trigger slot', async () => {
     const wrapper = mountComponent(ElementCollectionHistoryModal, {
       props: { element: RICH_ELEMENT, elementName: 'Radium', displaySymbol: 'Ra' },
@@ -116,6 +127,19 @@ describe('ElementCollectionHistoryModal', () => {
     expect(wrapper.find('.element-collection-history-trigger').exists()).toBe(false);
 
     await wrapper.find('.custom-trigger').trigger('click');
+    expect(document.body.querySelector('.collection-history-modal')).not.toBeNull();
+  });
+
+  it('stays open on a pointerdown outside the panel (dismissal is the backdrop button only)', async () => {
+    const wrapper = mountModal(RICH_ELEMENT);
+    await wrapper.find('.element-collection-history-trigger').trigger('click');
+    await new Promise((r) => setTimeout(r, 0));
+
+    document.body
+      .querySelector('.collection-history-modal__backdrop')
+      ?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    await wrapper.vm.$nextTick();
+
     expect(document.body.querySelector('.collection-history-modal')).not.toBeNull();
   });
 

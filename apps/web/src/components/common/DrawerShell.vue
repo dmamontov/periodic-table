@@ -1,45 +1,45 @@
 <script setup lang="ts">
-import { toRef, useTemplateRef } from 'vue';
-import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
+import { DialogContent, DialogPortal, DialogRoot, DialogTitle, VisuallyHidden } from 'reka-ui';
 
-const props = defineProps<{
+defineProps<{
   isOpen: boolean;
   closeLabel: string;
+  title: string;
   /** Class applied to the drawer's own <aside> (not just the wrapping Teleport root) — needed since Teleport content isn't a reliable target for automatic attr fallthrough. */
   panelClass?: string;
 }>();
 
 const emit = defineEmits<{ close: [] }>();
 
-const panelRef = useTemplateRef<HTMLElement>('panelRef');
-
-useModalFocusTrap(toRef(props, 'isOpen'), panelRef, () => emit('close'));
+function onBackdropClick(event: MouseEvent): void {
+  (event.currentTarget as HTMLElement).blur();
+  emit('close');
+}
 </script>
 
 <template>
-  <Teleport to="body">
-    <Transition name="drawer-shell-backdrop">
-      <button
-        v-if="isOpen"
-        type="button"
-        class="drawer-shell__backdrop"
-        :aria-label="closeLabel"
-        @click="emit('close')"
-      />
-    </Transition>
+  <DialogRoot :open="isOpen" :modal="false" @update:open="emit('close')">
+    <DialogPortal>
+      <Transition name="drawer-shell-backdrop">
+        <button
+          v-if="isOpen"
+          type="button"
+          class="drawer-shell__backdrop"
+          :aria-label="closeLabel"
+          @click="onBackdropClick"
+        />
+      </Transition>
 
-    <aside
-      ref="panelRef"
-      class="drawer-shell"
-      :class="[panelClass, { 'drawer-shell--open': isOpen }]"
-      :aria-hidden="!isOpen"
-      role="dialog"
-      aria-modal="true"
-      tabindex="-1"
-    >
-      <slot />
-    </aside>
-  </Teleport>
+      <DialogContent :aria-describedby="undefined" as-child force-mount tabindex="-1" @interact-outside.prevent>
+        <aside class="drawer-shell" :class="[panelClass, { 'drawer-shell--open': isOpen }]" :aria-hidden="!isOpen">
+          <VisuallyHidden>
+            <DialogTitle>{{ title }}</DialogTitle>
+          </VisuallyHidden>
+          <slot />
+        </aside>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
 </template>
 
 <style scoped>

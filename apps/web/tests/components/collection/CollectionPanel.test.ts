@@ -181,11 +181,14 @@ function resetFixtures() {
   Object.assign(WISHLIST, fullWishlist());
 }
 
+const mountedPanels: VueWrapper[] = [];
+
 beforeEach(() => {
   resetFixtures();
 });
 
 afterEach(() => {
+  for (const wrapper of mountedPanels.splice(0)) wrapper.unmount();
   document.body.innerHTML = '';
 });
 
@@ -200,6 +203,7 @@ async function mountPanel(path = '/collection') {
     },
   });
   await wrapper.vm.$nextTick();
+  mountedPanels.push(wrapper);
   return { wrapper, router };
 }
 

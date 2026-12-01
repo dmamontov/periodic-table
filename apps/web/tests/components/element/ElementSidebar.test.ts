@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 import ElementSidebar from '../../../src/components/element/ElementSidebar.vue';
 import type { Element } from '../../../src/typings/element/element';
 import type { DetailSection } from '../../../src/typings/element/section';
@@ -155,8 +156,9 @@ afterEach(() => {
 });
 
 describe('ElementSidebar', () => {
-  it('renders nothing inside the drawer when element is null', () => {
+  it('renders nothing inside the drawer when element is null', async () => {
     mountSidebar(null);
+    await nextTick();
     expect(document.body.querySelector('.element-sidebar__shell')).toBeNull();
     expect(document.body.querySelector('.drawer-shell')?.getAttribute('aria-hidden')).toBe('true');
   });
@@ -289,7 +291,7 @@ describe('ElementSidebar', () => {
     expect(wrapper.emitted('close')).toHaveLength(1);
   });
 
-  it('emits close when DrawerShell itself closes (e.g. Escape via its focus trap)', async () => {
+  it('emits close when DrawerShell itself closes (e.g. Escape via its dialog)', async () => {
     const wrapper = mountSidebar(FE);
     await new Promise((r) => setTimeout(r, 0));
 

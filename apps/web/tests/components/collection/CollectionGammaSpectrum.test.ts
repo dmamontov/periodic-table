@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { enableAutoUnmount } from '@vue/test-utils';
 import { computed, type Ref } from 'vue';
 import CollectionGammaSpectrum from '../../../src/components/collection/CollectionGammaSpectrum.vue';
 import type { CollectionSpectrumData } from '../../../src/typings/collection/spectrum';
 import type * as PeakAreaModule from '../../../src/utils/collection/peakArea';
 import { localeMessages } from '../../../src/locales';
 import { mountComponent } from '../../helpers/mountComponent';
+import { expectNoRekaWarnings, spyOnConsoleWarn } from '../../helpers/consoleWarnSpy';
 
 const { getCollectionSpectrumMock, failNextFetch, delayFetchFor, releaseDelayed } = vi.hoisted(() => {
   const spectra: Record<string, CollectionSpectrumData> = {
@@ -168,6 +170,7 @@ afterEach(() => {
   document.body.innerHTML = '';
   getCollectionSpectrumMock.mockClear();
 });
+enableAutoUnmount(afterEach);
 
 const BASE_PROPS = {
   spectrumId: 'spectrum-fixture-09',
@@ -217,21 +220,31 @@ describe('CollectionGammaSpectrum', () => {
     expect(wrapper.find('.collection-gamma-spectrum').exists()).toBe(false);
   });
 
-  it('shows the lead-shielded icon with a tooltip on hover/keydown/click, only when leadShielded is true', async () => {
+  it('shows the lead-shielded icon with a tooltip on hover and click, only when leadShielded is true', async () => {
+    const warnSpy = spyOnConsoleWarn();
     const wrapper = await mountSpectrum({ leadShielded: true });
     const wrap = wrapper.find('.collection-gamma-spectrum__lead-icon-wrap');
     expect(wrap.exists()).toBe(true);
 
     await wrap.trigger('pointerenter', { pointerType: 'mouse' });
+    await new Promise((r) => setTimeout(r, 0));
     expect(document.body.querySelector('.info-tooltip__bubble')?.textContent).toBe(
       localeMessages.en.sidebar.collectionSpectrumLeadShielded,
     );
     await wrap.trigger('pointerleave', { pointerType: 'mouse' });
+    await new Promise((r) => setTimeout(r, 0));
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
 
-    await wrap.trigger('keydown', { key: 'Escape' });
     await wrap.find('.collection-gamma-spectrum__lead-icon').trigger('click');
+    await new Promise((r) => setTimeout(r, 0));
     expect(document.body.querySelector('.info-tooltip__bubble')).not.toBeNull();
+
+    await wrap.trigger('click');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
 
     const noShieldWrapper = await mountSpectrum({ leadShielded: false });
     expect(noShieldWrapper.find('.collection-gamma-spectrum__lead-icon').exists()).toBe(false);
@@ -252,13 +265,31 @@ describe('CollectionGammaSpectrum', () => {
     expect(modal?.querySelector('.element-spectrum-heading__symbol')?.textContent).toBe('Ra');
   });
 
+  it('renders the modal scale pills with their own and the consumer scope id, so scoped styles match', async () => {
+    const wrapper = await mountSpectrum();
+    await wrapper.find('.collection-gamma-spectrum__trigger').trigger('click');
+    await new Promise((r) => setTimeout(r, 0));
+
+    const scaleButtons = Array.from(
+      document.body.querySelectorAll<HTMLButtonElement>('.gamma-spectrum-modal__scale-btn'),
+    );
+    expect(scaleButtons).toHaveLength(2);
+    for (const button of scaleButtons) {
+      const scopeIds = Array.from(button.attributes)
+        .map((attr) => attr.name)
+        .filter((name) => name.startsWith('data-v-'));
+      expect(scopeIds).toHaveLength(2);
+      expect(button.classList.contains('pill-switcher-btn')).toBe(true);
+    }
+  });
+
   it('shows the peak-area table in the modal only for a spectrum with annotations', async () => {
     const wrapper = await mountSpectrum({ annotations: [{ energy: 186, label: 'Ra-226' }] });
     await wrapper.find('.collection-gamma-spectrum__trigger').trigger('click');
     await new Promise((r) => setTimeout(r, 0));
     expect(document.body.querySelector('.gamma-spectrum-modal .gamma-spectrum-peaks')).not.toBeNull();
 
-    document.body.innerHTML = '';
+    wrapper.unmount();
     const bare = await mountSpectrum();
     await bare.find('.collection-gamma-spectrum__trigger').trigger('click');
     await new Promise((r) => setTimeout(r, 0));
@@ -437,6 +468,19 @@ describe('CollectionGammaSpectrum', () => {
     );
   });
 
+  it('stays open on a pointerdown outside the panel (dismissal is the backdrop button only)', async () => {
+    const wrapper = await mountSpectrum();
+    await wrapper.find('.collection-gamma-spectrum__trigger').trigger('click');
+    await new Promise((r) => setTimeout(r, 0));
+
+    document.body
+      .querySelector('.gamma-spectrum-modal__backdrop')
+      ?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(document.body.querySelector('.gamma-spectrum-modal')).not.toBeNull();
+  });
+
   it('closes the modal via the close button, backdrop, and Escape', async () => {
     const wrapper = await mountSpectrum();
 
@@ -485,6 +529,9 @@ describe('CollectionGammaSpectrum', () => {
     });
     await wrapper.find('.collection-gamma-spectrum__trigger').trigger('click');
     await new Promise((r) => setTimeout(r, 0));
+    expect(document.body.querySelector('.gamma-spectrum-modal__nav')).toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     expect(document.body.querySelector('.gamma-spectrum-modal__nav')).toBeNull();
   });
 
@@ -561,6 +608,7 @@ describe('CollectionGammaSpectrum', () => {
   });
 
   it('toggles the y-scale between linear and log in the modal', async () => {
+    const warnSpy = spyOnConsoleWarn();
     const wrapper = await mountSpectrum();
     await wrapper.find('.collection-gamma-spectrum__trigger').trigger('click');
     await new Promise((r) => setTimeout(r, 0));
@@ -577,6 +625,9 @@ describe('CollectionGammaSpectrum', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(buttons[0]!.getAttribute('aria-pressed')).toBe('true');
     expect(buttons[1]!.getAttribute('aria-pressed')).toBe('false');
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
   });
 
   it('adjusts the smoothing radius via the filter slider', async () => {

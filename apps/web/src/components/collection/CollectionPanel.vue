@@ -232,6 +232,7 @@ function openElement(symbol: string) {
     panel-class="collection-panel"
     :is-open="isOpen"
     :close-label="messages.collectionPanel.close"
+    :title="collectionName"
     @close="close"
   >
     <div v-if="isOpen" class="collection-panel__shell">

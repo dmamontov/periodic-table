@@ -243,6 +243,24 @@ describe('PeriodicTable', () => {
     expect(sessionStorage.getItem('periodic-table-category')).toBeNull();
   });
 
+  it('falls back to "all" and no heatmap when a stored value fails validation', async () => {
+    sessionStorage.setItem('periodic-table-category', 'bogus');
+    sessionStorage.setItem('periodic-table-heatmap', 'bogus');
+    const { wrapper } = await setup('/');
+
+    expect(wrapper.findComponent(TableFilters).props('selectedCategory')).toBe('all');
+    expect(wrapper.findComponent(HeatmapSelector).props('selectedHeatmap')).toBeNull();
+  });
+
+  it('clears the stored heatmap when deselected', async () => {
+    sessionStorage.setItem('periodic-table-heatmap', 'atomicMass');
+    const { wrapper } = await setup('/');
+
+    wrapper.findComponent(HeatmapSelector).vm.$emit('update:selectedHeatmap', null);
+    await wrapper.vm.$nextTick();
+    expect(sessionStorage.getItem('periodic-table-heatmap')).toBeNull();
+  });
+
   it('persists the selected heatmap to sessionStorage and restores it on next mount', async () => {
     const { wrapper } = await setup('/');
     const heatmapSelector = wrapper.findComponent(HeatmapSelector);

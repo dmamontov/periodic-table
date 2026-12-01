@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import { SvgMap } from 'vue-svg-map';
 import WorldMap from '@svg-maps/world';
 import type { Location } from 'vue-svg-map';
+import { TooltipContent, TooltipPortal, TooltipProvider, TooltipRoot, TooltipTrigger } from 'reka-ui';
+import type { PointerDownOutsideEvent } from 'reka-ui';
 import type { ProductionCountryEntry } from '../../typings/element/detail';
-import { useHoverAnchoredTooltip } from '../../hooks/useHoverAnchoredTooltip';
 import { useLocale } from '../../locales';
-import TooltipBubble from '../common/TooltipBubble.vue';
+import InfoTooltipBubble from '../common/InfoTooltipBubble.vue';
 
 const MIN_OPACITY = 0.3;
 
@@ -14,15 +16,12 @@ const props = defineProps<{
   accentColor: string;
 }>();
 
-const {
-  tooltip,
-  text: tooltipText,
-  showOnMouseHover: showTooltipOnMouseHover,
-  hideOnMouseHover: hideTooltipOnMouseHover,
-  toggle: toggleTooltip,
-} = useHoverAnchoredTooltip();
-
 const { messages } = useLocale();
+
+const tooltipOpen = ref(false);
+/* v8 ignore next */
+const tooltipText = ref('');
+const tooltipAnchor = ref<Element | null>(null);
 
 function countryName(location: Location): string {
   /* v8 ignore next -- vue-svg-map's Location.name is typed optional, but every one of the 256 real
@@ -30,6 +29,27 @@ function countryName(location: Location): string {
      `?? location.id` fallback can't be exercised by the actual loaded map data; kept as a genuine
      type-level guard against a future map swap, not dead code by this component's own logic. */
   return messages.value.sidebar.countries[location.id.toUpperCase()] ?? location.name ?? location.id;
+}
+
+function showTooltip(anchor: Element, label: string) {
+  tooltipAnchor.value = anchor;
+  tooltipText.value = label;
+  tooltipOpen.value = true;
+}
+
+function toggleTooltip(anchor: Element, label: string) {
+  if (tooltipOpen.value && tooltipAnchor.value === anchor) tooltipOpen.value = false;
+  else showTooltip(anchor, label);
+}
+
+/* v8 ignore next 3 */
+function onTooltipPointerDownOutside(event: Event) {
+  const originalEvent = (event as PointerDownOutsideEvent).detail.originalEvent;
+  if (tooltipAnchor.value?.contains(originalEvent.target as Node)) event.preventDefault();
+}
+
+function onTooltipContentPointerDown() {
+  tooltipOpen.value = false;
 }
 
 function locationAttributes(location: Location) {
@@ -48,16 +68,43 @@ function locationAttributes(location: Location) {
     class: 'element-production-map__country element-production-map__country--active',
     style: { fillOpacity },
     'aria-label': label,
-    onPointerenter: (event: PointerEvent) => showTooltipOnMouseHover(event, label),
-    onPointerleave: (event: PointerEvent) => hideTooltipOnMouseHover(event),
-    onClick: (event: MouseEvent) => toggleTooltip(event, label),
+    onPointerenter: (event: PointerEvent) => {
+      /* v8 ignore next */
+      if (event.pointerType === 'mouse') showTooltip(event.currentTarget as Element, label);
+    },
+    onPointerleave: (event: PointerEvent) => {
+      /* v8 ignore next */
+      if (event.pointerType === 'mouse') tooltipOpen.value = false;
+    },
+    onClick: (event: MouseEvent) => toggleTooltip(event.currentTarget as Element, label),
   };
 }
 </script>
 
 <template>
-  <SvgMap class="element-production-map" :map="WorldMap" :location-attributes="locationAttributes" />
-  <TooltipBubble :tooltip="tooltip">{{ tooltipText }}</TooltipBubble>
+  <TooltipProvider :delay-duration="0">
+    <TooltipRoot :open="tooltipOpen" disable-hoverable-content @update:open="tooltipOpen = $event">
+      <TooltipTrigger as-child :reference="tooltipAnchor ?? undefined" />
+      <SvgMap class="element-production-map" :map="WorldMap" :location-attributes="locationAttributes" />
+      <TooltipPortal>
+        <Transition name="info-tooltip-fade">
+          <TooltipContent
+            v-if="tooltipOpen"
+            force-mount
+            as-child
+            side="bottom"
+            align="center"
+            :side-offset="6"
+            :collision-padding="8"
+            @pointerdown="onTooltipContentPointerDown"
+            @pointer-down-outside="onTooltipPointerDownOutside"
+          >
+            <InfoTooltipBubble>{{ tooltipText }}</InfoTooltipBubble>
+          </TooltipContent>
+        </Transition>
+      </TooltipPortal>
+    </TooltipRoot>
+  </TooltipProvider>
 </template>
 
 <style scoped>

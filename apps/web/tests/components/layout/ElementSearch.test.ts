@@ -17,13 +17,22 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-async function setup() {
+async function flush() {
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+}
+
+async function setup({ attachTo }: { attachTo?: boolean } = {}) {
   const router = createTestRouter();
   await router.push('/');
   await router.isReady();
 
-  const wrapper = mountComponent(ElementSearch, { global: { plugins: [router] } });
+  const wrapper = mountComponent(ElementSearch, {
+    global: { plugins: [router] },
+    ...(attachTo ? { attachTo: document.body } : {}),
+  });
   await wrapper.find('.flyout-trigger__toggle').trigger('click');
+  await flush();
   const input = wrapper.find('input');
 
   return { router, wrapper, input };
@@ -31,7 +40,8 @@ async function setup() {
 
 describe('ElementSearch', () => {
   it('shows no results panel until a query is typed', async () => {
-    const { wrapper } = await setup();
+    const { wrapper, input } = await setup({ attachTo: true });
+    expect(document.activeElement).toBe(input.element);
     expect(wrapper.find('.element-search__panel').exists()).toBe(false);
   });
 
@@ -54,6 +64,7 @@ describe('ElementSearch', () => {
 
     await input.setValue('Fe');
     await wrapper.find('.element-search__result').trigger('click');
+    await flush();
 
     expect(pushSpy).toHaveBeenCalledWith({ name: 'element', params: { symbol: 'fe' } });
     expect(wrapper.find('.flyout-trigger__panel').exists()).toBe(false);
@@ -125,6 +136,7 @@ describe('ElementSearch', () => {
   it('closes and blurs the input on Escape', async () => {
     const { wrapper, input } = await setup();
     await input.trigger('keydown', { key: 'Escape' });
+    await flush();
     expect(wrapper.find('.flyout-trigger__panel').exists()).toBe(false);
   });
 
@@ -134,7 +146,9 @@ describe('ElementSearch', () => {
     expect((input.element as HTMLInputElement).value).toBe('Fe');
 
     await wrapper.find('.flyout-trigger__toggle').trigger('click');
+    await flush();
     await wrapper.find('.flyout-trigger__toggle').trigger('click');
+    await flush();
     const reopenedInput = wrapper.find('input');
     expect((reopenedInput.element as HTMLInputElement).value).toBe('');
   });
@@ -146,7 +160,7 @@ describe('ElementSearch', () => {
     const wrapper = mountComponent(ElementSearch, { global: { plugins: [router] } });
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
-    await wrapper.vm.$nextTick();
+    await flush();
     expect(wrapper.find('.flyout-trigger__panel').exists()).toBe(true);
   });
 
@@ -157,7 +171,7 @@ describe('ElementSearch', () => {
     const wrapper = mountComponent(ElementSearch, { global: { plugins: [router] } });
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
-    await wrapper.vm.$nextTick();
+    await flush();
     expect(wrapper.find('.flyout-trigger__panel').exists()).toBe(false);
   });
 
@@ -172,7 +186,7 @@ describe('ElementSearch', () => {
     const wrapper = mountComponent(ElementSearch, { global: { plugins: [router] } });
 
     document.dispatchEvent(new KeyboardEvent('keydown', eventInit));
-    await wrapper.vm.$nextTick();
+    await flush();
     expect(wrapper.find('.flyout-trigger__panel').exists()).toBe(false);
   });
 
@@ -189,7 +203,7 @@ describe('ElementSearch', () => {
     const target = makeTarget();
     document.body.appendChild(target);
     target.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
-    await wrapper.vm.$nextTick();
+    await flush();
 
     expect(wrapper.find('.flyout-trigger__panel').exists()).toBe(false);
   });
@@ -205,7 +219,7 @@ describe('ElementSearch', () => {
     Object.defineProperty(editable, 'isContentEditable', { value: true });
     document.body.appendChild(editable);
     editable.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
-    await wrapper.vm.$nextTick();
+    await flush();
 
     expect(wrapper.find('.flyout-trigger__panel').exists()).toBe(false);
   });

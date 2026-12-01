@@ -1,23 +1,34 @@
 <script setup lang="ts">
+import { ToggleGroupItem } from 'reka-ui';
+import { getCurrentInstance, useId } from 'vue';
+
 defineProps<{
   active?: boolean;
   ariaLabel?: string;
 }>();
 
 defineEmits<{ click: [] }>();
+
+const value = useId();
+
+const consumerScopeId = getCurrentInstance()?.vnode.scopeId;
+const consumerScopeIdAttrs = consumerScopeId ? { [consumerScopeId]: '' } : {};
 </script>
 
 <template>
-  <button
-    type="button"
+  <ToggleGroupItem
+    v-bind="consumerScopeIdAttrs"
+    :value="value"
     class="pill-switcher-btn"
     :class="{ 'pill-switcher-btn--active': active }"
+    type="button"
     :aria-pressed="active"
     :aria-label="ariaLabel"
+    :data-state="active ? 'on' : 'off'"
     @click="$emit('click')"
   >
     <slot />
-  </button>
+  </ToggleGroupItem>
 </template>
 
 <style scoped>

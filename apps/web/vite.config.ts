@@ -18,22 +18,27 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, import.meta.dirname);
   const siteUrl = env.VITE_SITE_URL.replace(/\/+$/, '');
 
+  const catalogProxy = {
+    [catalogServicePath]: catalogTarget,
+    '/media/': catalogTarget,
+    '/collection-spectra/': catalogTarget,
+    ...Object.fromEntries(
+      Object.values(catalogRoutes).map(({ alias, procedure }) => [
+        `^${alias}(?:\\?|$)`,
+        { target: catalogTarget, rewrite: (path: string) => path.replace(alias, procedure) },
+      ]),
+    ),
+  };
+
   return {
     define: {
       __APP_VERSION__: JSON.stringify(appVersion),
     },
     server: {
-      proxy: {
-        [catalogServicePath]: catalogTarget,
-        '/media/': catalogTarget,
-        '/collection-spectra/': catalogTarget,
-        ...Object.fromEntries(
-          Object.values(catalogRoutes).map(({ alias, procedure }) => [
-            `^${alias}(?:\\?|$)`,
-            { target: catalogTarget, rewrite: (path: string) => path.replace(alias, procedure) },
-          ]),
-        ),
-      },
+      proxy: catalogProxy,
+    },
+    preview: {
+      proxy: catalogProxy,
     },
     plugins: [
       {

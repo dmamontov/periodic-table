@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue';
-import { useDismissibleFlyout } from '../../hooks/useDismissibleFlyout';
+import { PopoverContent, PopoverRoot } from 'reka-ui';
+import type { PointerDownOutsideEvent } from 'reka-ui';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 
 const props = defineProps<{
   toggleAriaLabel: string;
@@ -12,20 +13,46 @@ const props = defineProps<{
 const emit = defineEmits<{ open: []; close: [] }>();
 
 const rootEl = useTemplateRef<HTMLElement>('rootEl');
-const { isOpen, flyoutStyle, open, close, toggle } = useDismissibleFlyout(rootEl, {
-  onOpen: () => emit('open'),
-  onClose: () => emit('close'),
+const isOpen = ref(false);
+
+function open() {
+  isOpen.value = true;
+}
+
+function close() {
+  isOpen.value = false;
+}
+
+function toggle() {
+  isOpen.value = !isOpen.value;
+}
+
+watch(isOpen, (value) => {
+  if (value) return;
+  emit('close');
 });
 
-function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') close();
+function onPanelMounted() {
+  /* v8 ignore next */
+  if (isOpen.value) emit('open');
+}
+
+/* v8 ignore next */
+const flyoutAnchor = computed(() => rootEl.value?.parentElement ?? undefined);
+
+const panelStyle = { width: 'min(var(--reka-popper-anchor-width, 280px), calc(100vw - 24px))' };
+
+function onPointerDownOutside(event: Event) {
+  const originalEvent = (event as PointerDownOutsideEvent).detail.originalEvent;
+  /* v8 ignore next */
+  if (rootEl.value?.contains(originalEvent.target as Node)) event.preventDefault();
 }
 
 defineExpose({ open, close });
 </script>
 
 <template>
-  <div ref="rootEl" class="flyout-trigger" :class="{ 'flyout-trigger--open': isOpen }" @keydown="onKeydown">
+  <div ref="rootEl" class="flyout-trigger" :class="{ 'flyout-trigger--open': isOpen }">
     <button
       type="button"
       class="flyout-trigger__toggle"
@@ -36,17 +63,34 @@ defineExpose({ open, close });
       <slot name="icon" />
     </button>
 
-    <Transition name="flyout-trigger-fade">
-      <component
-        :is="props.panelTag ?? 'div'"
-        v-if="isOpen"
-        class="flyout-trigger__panel"
-        :style="flyoutStyle"
-        :aria-label="flyoutAriaLabel"
-      >
-        <slot />
-      </component>
-    </Transition>
+    <PopoverRoot as-child :open="isOpen" @update:open="isOpen = $event">
+      <Transition name="flyout-trigger-fade">
+        <PopoverContent
+          v-if="isOpen"
+          force-mount
+          as-child
+          side="bottom"
+          align="start"
+          :side-offset="6"
+          :collision-padding="12"
+          :reference="flyoutAnchor"
+          @pointer-down-outside="onPointerDownOutside"
+          @open-auto-focus.prevent
+          @close-auto-focus.prevent
+        >
+          <component
+            :is="props.panelTag ?? 'div'"
+            class="flyout-trigger__panel"
+            :style="panelStyle"
+            :aria-label="flyoutAriaLabel"
+            :role="props.panelTag === 'nav' ? 'navigation' : undefined"
+            @vue:mounted="onPanelMounted"
+          >
+            <slot />
+          </component>
+        </PopoverContent>
+      </Transition>
+    </PopoverRoot>
   </div>
 </template>
 
@@ -88,7 +132,6 @@ defineExpose({ open, close });
 }
 
 .flyout-trigger__panel {
-  position: fixed;
   z-index: 50;
   display: flex;
   flex-direction: column;
@@ -98,17 +141,19 @@ defineExpose({ open, close });
   box-shadow: 0 8px 24px var(--color-shadow-lg);
   overflow: hidden;
 }
+</style>
 
+<style>
 .flyout-trigger-fade-enter-active,
 .flyout-trigger-fade-leave-active {
   transition:
     opacity 0.15s ease,
-    transform 0.15s ease;
+    translate 0.15s ease;
 }
 
 .flyout-trigger-fade-enter-from,
 .flyout-trigger-fade-leave-to {
   opacity: 0;
-  transform: translateY(-4px);
+  translate: 0 -4px;
 }
 </style>

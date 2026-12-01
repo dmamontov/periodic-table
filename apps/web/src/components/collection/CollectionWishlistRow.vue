@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue';
+import { computed, ref } from 'vue';
 import { useLocale } from '../../locales';
-import { useDismissibleTooltip } from '../../hooks/useDismissibleTooltip';
 import { COLLECTION_COLOR, WISHLIST_UPGRADE_COLOR } from '../../theme/colors';
 import type { WishlistStatus } from '../../typings/collection/collection';
 import AppIcon from '../common/AppIcon.vue';
-import TooltipBubble from '../common/TooltipBubble.vue';
+import InfoPopover from '../common/InfoPopover.vue';
 import ElementSpectrumHeading from './ElementSpectrumHeading.vue';
 
 const STATUS_COLORS: Record<'want' | WishlistStatus, string> = {
@@ -38,11 +37,8 @@ const statusLabel = computed(() => {
   return messages.value.collectionPanel.wishlistStatusWant;
 });
 
-const statusIconEl = useTemplateRef<HTMLElement>('statusIconEl');
-const statusTooltip = useDismissibleTooltip(statusIconEl);
-
-const upgradeIconEl = useTemplateRef<HTMLElement>('upgradeIconEl');
-const upgradeTooltip = useDismissibleTooltip(upgradeIconEl);
+const upgradeOpen = ref(false);
+const statusOpen = ref(false);
 </script>
 
 <template>
@@ -63,32 +59,23 @@ const upgradeTooltip = useDismissibleTooltip(upgradeIconEl);
     </div>
 
     <div class="collection-wishlist-row__icons">
-      <span
-        v-if="upgrade"
-        ref="upgradeIconEl"
-        class="collection-wishlist-row__icon"
-        :style="{ color: WISHLIST_UPGRADE_COLOR }"
-        @pointerenter="upgradeTooltip.onPointerEnter"
-        @pointerleave="upgradeTooltip.onPointerLeave"
-        @click.stop="upgradeTooltip.toggle"
-      >
-        <AppIcon name="trend-up" />
-        <TooltipBubble :tooltip="upgradeTooltip">{{ messages.collectionPanel.wishlistUpgradeBadge }}</TooltipBubble>
-      </span>
+      <InfoPopover v-if="upgrade" v-model:open="upgradeOpen">
+        <template #trigger>
+          <span class="collection-wishlist-row__icon" :style="{ color: WISHLIST_UPGRADE_COLOR }" @click.stop>
+            <AppIcon name="trend-up" />
+          </span> </template
+        >{{ messages.collectionPanel.wishlistUpgradeBadge }}
+      </InfoPopover>
 
-      <span
-        ref="statusIconEl"
-        class="collection-wishlist-row__icon"
-        :style="{ color: statusColor }"
-        @pointerenter="statusTooltip.onPointerEnter"
-        @pointerleave="statusTooltip.onPointerLeave"
-        @click.stop="statusTooltip.toggle"
-      >
-        <AppIcon v-if="resolvedStatus === 'want'" name="star" />
-        <AppIcon v-else-if="resolvedStatus === 'ordered'" name="package" />
-        <AppIcon v-else name="truck" />
-        <TooltipBubble :tooltip="statusTooltip">{{ statusLabel }}</TooltipBubble>
-      </span>
+      <InfoPopover v-model:open="statusOpen">
+        <template #trigger>
+          <span class="collection-wishlist-row__icon" :style="{ color: statusColor }" @click.stop>
+            <AppIcon v-if="resolvedStatus === 'want'" name="star" />
+            <AppIcon v-else-if="resolvedStatus === 'ordered'" name="package" />
+            <AppIcon v-else name="truck" />
+          </span> </template
+        >{{ statusLabel }}
+      </InfoPopover>
     </div>
   </div>
 </template>

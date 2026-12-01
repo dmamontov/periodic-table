@@ -21,6 +21,7 @@ function setNavigatorLanguage(language: string) {
 afterEach(() => {
   localStorage.clear();
   document.documentElement.lang = '';
+  vi.restoreAllMocks();
 });
 
 describe('installLocale/useLocale', () => {
@@ -78,6 +79,22 @@ describe('installLocale/useLocale', () => {
     await nextTick();
     expect(localStorage.getItem('periodic-table-locale')).toBe('ru');
     expect(document.documentElement.lang).toBe('ru');
+
+    app.unmount();
+  });
+
+  it('keeps the locale usable when writing to localStorage throws', async () => {
+    setNavigatorLanguage('en-US');
+    vi.spyOn(console, 'error').mockImplementation(vi.fn());
+    vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const [locale, app] = withSetup(() => useLocale(), [installLocale]);
+
+    locale.setLocale('zh');
+    await nextTick();
+    expect(locale.locale.value).toBe('zh');
+    expect(document.documentElement.lang).toBe('zh-CN');
 
     app.unmount();
   });

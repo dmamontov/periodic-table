@@ -1,13 +1,15 @@
 <script setup lang="ts">
+import { ToggleGroupRoot } from 'reka-ui';
+
 defineProps<{
   ariaLabel?: string;
 }>();
 </script>
 
 <template>
-  <div class="pill-switcher-group" role="group" :aria-label="ariaLabel">
+  <ToggleGroupRoot type="single" class="pill-switcher-group" :aria-label="ariaLabel">
     <slot />
-  </div>
+  </ToggleGroupRoot>
 </template>
 
 <style scoped>

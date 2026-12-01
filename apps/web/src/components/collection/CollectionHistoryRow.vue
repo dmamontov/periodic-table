@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue';
+import { ref } from 'vue';
 import ElementCollectionHistoryModal from '../element/ElementCollectionHistoryModal.vue';
 import type { Element } from '../../typings/element/element';
 import { useLocale } from '../../locales';
-import { useDismissibleTooltip } from '../../hooks/useDismissibleTooltip';
 import { WISHLIST_UPGRADE_COLOR } from '../../theme/colors';
 import AppIcon from '../common/AppIcon.vue';
-import TooltipBubble from '../common/TooltipBubble.vue';
+import InfoPopover from '../common/InfoPopover.vue';
 import ElementSpectrumHeading from './ElementSpectrumHeading.vue';
 
 defineProps<{
@@ -20,8 +19,7 @@ defineProps<{
 
 const { messages } = useLocale();
 
-const upgradeIconEl = useTemplateRef<HTMLElement>('upgradeIconEl');
-const upgradeTooltip = useDismissibleTooltip(upgradeIconEl);
+const upgradeOpen = ref(false);
 </script>
 
 <template>
@@ -41,18 +39,13 @@ const upgradeTooltip = useDismissibleTooltip(upgradeIconEl);
           compact
           class="collection-history-row__heading"
         />
-        <span
-          v-if="upgrade"
-          ref="upgradeIconEl"
-          class="collection-history-row__upgrade-icon"
-          :style="{ color: WISHLIST_UPGRADE_COLOR }"
-          @pointerenter="upgradeTooltip.onPointerEnter"
-          @pointerleave="upgradeTooltip.onPointerLeave"
-          @click.stop="upgradeTooltip.toggle"
-        >
-          <AppIcon name="trend-up" />
-          <TooltipBubble :tooltip="upgradeTooltip">{{ messages.collectionPanel.wishlistUpgradeBadge }}</TooltipBubble>
-        </span>
+        <InfoPopover v-if="upgrade" v-model:open="upgradeOpen">
+          <template #trigger>
+            <span class="collection-history-row__upgrade-icon" :style="{ color: WISHLIST_UPGRADE_COLOR }" @click.stop>
+              <AppIcon name="trend-up" />
+            </span> </template
+          >{{ messages.collectionPanel.wishlistUpgradeBadge }}
+        </InfoPopover>
       </button>
     </template>
   </ElementCollectionHistoryModal>

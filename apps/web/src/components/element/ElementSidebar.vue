@@ -277,7 +277,13 @@ function toggleSection(sectionKey: string): void {
 </script>
 
 <template>
-  <DrawerShell panel-class="element-sidebar" :is-open="isOpen" :close-label="tSidebar('close')" @close="emit('close')">
+  <DrawerShell
+    panel-class="element-sidebar"
+    :is-open="isOpen"
+    :close-label="tSidebar('close')"
+    :title="element !== null ? elementName : ''"
+    @close="emit('close')"
+  >
     <div v-if="element" class="element-sidebar__shell">
       <div
         class="element-sidebar__sticky-nav"

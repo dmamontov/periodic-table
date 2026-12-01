@@ -1,6 +1,6 @@
-import { computed, inject, ref, watch, type App, type InjectionKey } from 'vue';
-import { readStorage, writeStorage } from '../utils/storage';
-import { applyTheme, detectThemePreference, isThemePreference, resolveTheme } from '../utils/theme';
+import { computed, inject, watch, type App, type InjectionKey } from 'vue';
+import { usePreferredDark, useStorage } from '@vueuse/core';
+import { applyTheme, isThemePreference, resolveTheme } from '../utils/theme';
 import type { ThemePreference } from '../utils/theme';
 
 export type { ThemePreference, ResolvedTheme } from '../utils/theme';
@@ -13,17 +13,17 @@ type ThemeContext = ReturnType<typeof createTheme>;
 
 const themeKey: InjectionKey<ThemeContext> = Symbol('theme');
 
-function readStoredTheme(): ThemePreference | null {
-  return readStorage(localStorage, STORAGE_KEY, isThemePreference);
-}
-
-function persistTheme(value: ThemePreference): void {
-  writeStorage(localStorage, STORAGE_KEY, value);
-}
-
 function createTheme() {
-  const theme = ref<ThemePreference>(detectThemePreference(readStoredTheme()));
-  const resolvedTheme = computed(() => resolveTheme(theme.value));
+  const theme = useStorage<ThemePreference>(STORAGE_KEY, 'auto', localStorage, {
+    writeDefaults: false,
+    serializer: {
+      read: (raw) => (isThemePreference(raw) ? raw : 'auto'),
+      write: (value) => value,
+    },
+    listenToStorageChanges: false,
+  });
+  const prefersDark = usePreferredDark();
+  const resolvedTheme = computed(() => resolveTheme(theme.value, prefersDark.value));
 
   watch(
     resolvedTheme,
@@ -32,17 +32,6 @@ function createTheme() {
     },
     { immediate: true },
   );
-
-  watch(theme, (value) => {
-    persistTheme(value);
-  });
-
-  // No SSR entry point in this app - createTheme() only ever runs in a real browser (or jsdom in tests).
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if (theme.value === 'auto') {
-      applyTheme(resolveTheme('auto'));
-    }
-  });
 
   function setTheme(next: ThemePreference) {
     theme.value = next;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue';
-import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
+import { computed, ref } from 'vue';
+import { DialogContent, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { useLocale } from '../../locales';
 import type { Element } from '../../typings/element/element';
 import type { ElementCollectionHistoryEntry, SpectrumAnnotation } from '../../typings/collection/collection';
@@ -180,8 +180,10 @@ function close(): void {
   isOpen.value = false;
 }
 
-const modalPanel = useTemplateRef<HTMLElement>('modalPanel');
-useModalFocusTrap(isOpen, modalPanel, close);
+function onBackdropClick(event: MouseEvent): void {
+  (event.currentTarget as HTMLElement).blur();
+  close();
+}
 </script>
 
 <template>
@@ -198,132 +200,138 @@ useModalFocusTrap(isOpen, modalPanel, close);
     </button>
   </slot>
 
-  <Teleport to="body">
-    <Transition name="collection-history-modal-backdrop">
-      <button
-        v-if="isOpen"
-        type="button"
-        class="collection-history-modal__backdrop"
-        :aria-label="tSidebar('close')"
-        @click="close"
-      />
-    </Transition>
-    <Transition name="collection-history-modal-panel">
-      <div
-        v-if="isOpen"
-        ref="modalPanel"
-        class="collection-history-modal"
-        role="dialog"
-        aria-modal="true"
-        tabindex="-1"
-      >
-        <div class="collection-history-modal__header">
-          <div class="collection-history-modal__header-text">
-            <ElementSpectrumHeading :symbol="displaySymbol" :name="elementName" :accent="element.color" compact />
-            <h3 class="collection-history-modal__title">{{ messages.sidebar.props.collectionHistory }}</h3>
-          </div>
-          <CloseButton :aria-label="tSidebar('close')" @click="close" />
-        </div>
+  <DialogRoot :open="isOpen" :modal="false" @update:open="close">
+    <DialogPortal>
+      <Transition name="collection-history-modal-backdrop">
+        <button
+          v-if="isOpen"
+          type="button"
+          class="collection-history-modal__backdrop"
+          :aria-label="tSidebar('close')"
+          @click="onBackdropClick"
+        />
+      </Transition>
+      <Transition name="collection-history-modal-panel">
+        <DialogContent
+          v-if="isOpen"
+          :aria-describedby="undefined"
+          as-child
+          force-mount
+          tabindex="-1"
+          @interact-outside.prevent
+        >
+          <div class="collection-history-modal">
+            <div class="collection-history-modal__header">
+              <div class="collection-history-modal__header-text">
+                <ElementSpectrumHeading :symbol="displaySymbol" :name="elementName" :accent="element.color" compact />
+                <DialogTitle as-child>
+                  <h3 class="collection-history-modal__title">{{ messages.sidebar.props.collectionHistory }}</h3>
+                </DialogTitle>
+              </div>
+              <CloseButton :aria-label="tSidebar('close')" @click="close" />
+            </div>
 
-        <CollectionStatusLegend class="collection-history-modal__legend" />
+            <CollectionStatusLegend class="collection-history-modal__legend" />
 
-        <div class="collection-history-modal__timeline">
-          <div
-            v-for="(entry, index) in timeline"
-            :key="index"
-            class="collection-history-modal__entry"
-            :class="{ 'collection-history-modal__entry--current': entry.isCurrent }"
-          >
-            <div class="collection-history-modal__marker" :style="{ backgroundColor: entry.markerColor }" />
-            <div class="collection-history-modal__content">
-              <div v-if="dateLabel(entry)" class="collection-history-modal__date">{{ dateLabel(entry) }}</div>
-              <ul class="collection-history-modal__facts">
-                <li v-if="purityLabel(entry)" class="collection-history-modal__fact">
-                  <span class="collection-history-modal__fact-label">{{
-                    messages.sidebar.props.collectionPurity
-                  }}</span>
-                  <span class="collection-history-modal__fact-value">{{ purityLabel(entry) }}</span>
-                </li>
-                <li v-if="weightLabel(entry)" class="collection-history-modal__fact">
-                  <span class="collection-history-modal__fact-label">{{
-                    messages.sidebar.props.collectionWeight
-                  }}</span>
-                  <span class="collection-history-modal__fact-value">{{ weightLabel(entry) }}</span>
-                </li>
-                <li v-if="stateLabel(entry)" class="collection-history-modal__fact">
-                  <span class="collection-history-modal__fact-label">{{
-                    messages.sidebar.props.collectionSampleState
-                  }}</span>
-                  <span class="collection-history-modal__fact-value">{{ stateLabel(entry) }}</span>
-                </li>
-                <li v-if="allotropeLabel(entry)" class="collection-history-modal__fact">
-                  <span class="collection-history-modal__fact-label">{{
-                    messages.sidebar.props.collectionAllotrope
-                  }}</span>
-                  <span class="collection-history-modal__fact-value">{{ allotropeLabel(entry) }}</span>
-                </li>
-                <li v-if="containerLabel(entry)" class="collection-history-modal__fact">
-                  <span class="collection-history-modal__fact-label">{{
-                    messages.sidebar.props.collectionContainer
-                  }}</span>
-                  <span class="collection-history-modal__fact-value">{{ containerLabel(entry) }}</span>
-                </li>
-                <li v-if="manufactureDateLabel(entry)" class="collection-history-modal__fact">
-                  <span class="collection-history-modal__fact-label">{{
-                    messages.sidebar.props.collectionManufactureDate
-                  }}</span>
-                  <span class="collection-history-modal__fact-value">{{ manufactureDateLabel(entry) }}</span>
-                </li>
-                <li v-if="isotopeHtml(entry)" class="collection-history-modal__fact">
-                  <span class="collection-history-modal__fact-label">{{
-                    messages.sidebar.props.collectionIsotope
-                  }}</span>
-                  <span class="collection-history-modal__fact-value" v-dompurify-html="isotopeHtml(entry)" />
-                </li>
-                <li v-if="sourceTypeLabel(entry)" class="collection-history-modal__fact">
-                  <span class="collection-history-modal__fact-label">{{
-                    messages.sidebar.props.collectionSourceType
-                  }}</span>
-                  <span class="collection-history-modal__fact-value">{{ sourceTypeLabel(entry) }}</span>
-                </li>
-                <li v-if="decayChainHtml(entry)" class="collection-history-modal__fact">
-                  <span class="collection-history-modal__fact-label">{{
-                    messages.sidebar.props.collectionDecayParent
-                  }}</span>
-                  <span class="collection-history-modal__fact-value" v-dompurify-html="decayChainHtml(entry)" />
-                </li>
-                <li v-if="reasonLabel(entry)" class="collection-history-modal__fact">
-                  <span class="collection-history-modal__fact-label">{{
-                    messages.sidebar.props.collectionHistoryReason
-                  }}</span>
-                  <span class="collection-history-modal__fact-value">{{ reasonLabel(entry) }}</span>
-                </li>
-              </ul>
-              <CollectionGammaSpectrum
-                v-if="entry.spectrum?.id"
-                class="collection-history-modal__spectrum"
-                :spectrum-id="entry.spectrum.id"
-                :accent-color="element.color"
-                :element-symbol="displaySymbol"
-                :element-name="elementName"
-                :origin-html="spectrumOriginHtml(entry)"
-                :sample-label="spectrumSampleLabel(entry)"
-                :is-current="entry.isCurrent"
-                :is-past="!entry.isCurrent"
-                :retained="entry.retained"
-                :annotations="entry.spectrum.annotations"
-                :lead-shielded="entry.spectrum.leadShielded"
-                :background-spectrum-id="entry.spectrum.backgroundSpectrumId"
-                :note="entry.spectrum.note"
-                :siblings="spectrumSiblings"
-                :sibling-index="spectrumSiblingIndex(entry)"
-              />
+            <div class="collection-history-modal__timeline">
+              <div
+                v-for="(entry, index) in timeline"
+                :key="index"
+                class="collection-history-modal__entry"
+                :class="{ 'collection-history-modal__entry--current': entry.isCurrent }"
+              >
+                <div class="collection-history-modal__marker" :style="{ backgroundColor: entry.markerColor }" />
+                <div class="collection-history-modal__content">
+                  <div v-if="dateLabel(entry)" class="collection-history-modal__date">{{ dateLabel(entry) }}</div>
+                  <ul class="collection-history-modal__facts">
+                    <li v-if="purityLabel(entry)" class="collection-history-modal__fact">
+                      <span class="collection-history-modal__fact-label">{{
+                        messages.sidebar.props.collectionPurity
+                      }}</span>
+                      <span class="collection-history-modal__fact-value">{{ purityLabel(entry) }}</span>
+                    </li>
+                    <li v-if="weightLabel(entry)" class="collection-history-modal__fact">
+                      <span class="collection-history-modal__fact-label">{{
+                        messages.sidebar.props.collectionWeight
+                      }}</span>
+                      <span class="collection-history-modal__fact-value">{{ weightLabel(entry) }}</span>
+                    </li>
+                    <li v-if="stateLabel(entry)" class="collection-history-modal__fact">
+                      <span class="collection-history-modal__fact-label">{{
+                        messages.sidebar.props.collectionSampleState
+                      }}</span>
+                      <span class="collection-history-modal__fact-value">{{ stateLabel(entry) }}</span>
+                    </li>
+                    <li v-if="allotropeLabel(entry)" class="collection-history-modal__fact">
+                      <span class="collection-history-modal__fact-label">{{
+                        messages.sidebar.props.collectionAllotrope
+                      }}</span>
+                      <span class="collection-history-modal__fact-value">{{ allotropeLabel(entry) }}</span>
+                    </li>
+                    <li v-if="containerLabel(entry)" class="collection-history-modal__fact">
+                      <span class="collection-history-modal__fact-label">{{
+                        messages.sidebar.props.collectionContainer
+                      }}</span>
+                      <span class="collection-history-modal__fact-value">{{ containerLabel(entry) }}</span>
+                    </li>
+                    <li v-if="manufactureDateLabel(entry)" class="collection-history-modal__fact">
+                      <span class="collection-history-modal__fact-label">{{
+                        messages.sidebar.props.collectionManufactureDate
+                      }}</span>
+                      <span class="collection-history-modal__fact-value">{{ manufactureDateLabel(entry) }}</span>
+                    </li>
+                    <li v-if="isotopeHtml(entry)" class="collection-history-modal__fact">
+                      <span class="collection-history-modal__fact-label">{{
+                        messages.sidebar.props.collectionIsotope
+                      }}</span>
+                      <span class="collection-history-modal__fact-value" v-dompurify-html="isotopeHtml(entry)" />
+                    </li>
+                    <li v-if="sourceTypeLabel(entry)" class="collection-history-modal__fact">
+                      <span class="collection-history-modal__fact-label">{{
+                        messages.sidebar.props.collectionSourceType
+                      }}</span>
+                      <span class="collection-history-modal__fact-value">{{ sourceTypeLabel(entry) }}</span>
+                    </li>
+                    <li v-if="decayChainHtml(entry)" class="collection-history-modal__fact">
+                      <span class="collection-history-modal__fact-label">{{
+                        messages.sidebar.props.collectionDecayParent
+                      }}</span>
+                      <span class="collection-history-modal__fact-value" v-dompurify-html="decayChainHtml(entry)" />
+                    </li>
+                    <li v-if="reasonLabel(entry)" class="collection-history-modal__fact">
+                      <span class="collection-history-modal__fact-label">{{
+                        messages.sidebar.props.collectionHistoryReason
+                      }}</span>
+                      <span class="collection-history-modal__fact-value">{{ reasonLabel(entry) }}</span>
+                    </li>
+                  </ul>
+                  <CollectionGammaSpectrum
+                    v-if="entry.spectrum?.id"
+                    class="collection-history-modal__spectrum"
+                    :spectrum-id="entry.spectrum.id"
+                    :accent-color="element.color"
+                    :element-symbol="displaySymbol"
+                    :element-name="elementName"
+                    :origin-html="spectrumOriginHtml(entry)"
+                    :sample-label="spectrumSampleLabel(entry)"
+                    :is-current="entry.isCurrent"
+                    :is-past="!entry.isCurrent"
+                    :retained="entry.retained"
+                    :annotations="entry.spectrum.annotations"
+                    :lead-shielded="entry.spectrum.leadShielded"
+                    :background-spectrum-id="entry.spectrum.backgroundSpectrumId"
+                    :note="entry.spectrum.note"
+                    :siblings="spectrumSiblings"
+                    :sibling-index="spectrumSiblingIndex(entry)"
+                  />
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
-    </Transition>
-  </Teleport>
+        </DialogContent>
+      </Transition>
+    </DialogPortal>
+  </DialogRoot>
 </template>
 
 <style scoped>

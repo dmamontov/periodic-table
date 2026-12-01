@@ -3,6 +3,11 @@ import MainMenu from '../../../src/components/layout/MainMenu.vue';
 import { mountComponent } from '../../helpers/mountComponent';
 import { createTestRouter } from '../../helpers/testRouter';
 
+async function flush() {
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+}
+
 async function setup(path = '/') {
   const router = createTestRouter();
   await router.push(path);
@@ -10,6 +15,7 @@ async function setup(path = '/') {
 
   const wrapper = mountComponent(MainMenu, { global: { plugins: [router] } });
   await wrapper.find('.flyout-trigger__toggle').trigger('click');
+  await flush();
 
   return { wrapper, router };
 }
@@ -30,6 +36,7 @@ describe('MainMenu', () => {
     const pushSpy = vi.spyOn(router, 'push');
 
     await wrapper.find('.main-menu__item').trigger('click');
+    await flush();
 
     expect(pushSpy).toHaveBeenCalledWith({ name: 'collection' });
     expect(wrapper.find('.flyout-trigger__panel').exists()).toBe(false);
