@@ -6,6 +6,7 @@ import { useLocale } from '../../locales';
 import { useTheme } from '../../theme';
 import { COLLECTION_COLOR, RADIOACTIVE_COLOR, WEAK_RADIOACTIVE_COLOR } from '../../theme/colors';
 import { useElementDetail } from '../../hooks/useElementDetail';
+import { useStickyWhileScrolled } from '../../hooks/useStickyWhileScrolled';
 import { getElementImageUrl, getGridStructureImageUrlByNum, hasElementImage } from '../../utils/element/assets';
 import { getElementRouteSymbol, isElementRadioactive, isElementWeaklyRadioactive } from '../../utils/element/lookup';
 import { siteTitle, siteUrl } from '../../config/site';
@@ -184,49 +185,18 @@ let lastCollapsedForElement: number | undefined;
 
 const containerRef = useTemplateRef<HTMLElement>('containerRef');
 const headerSentinelRef = useTemplateRef<HTMLElement>('headerSentinelRef');
-const showStickyNav = ref(false);
-let headerObserver: IntersectionObserver | null = null;
-
-function disconnectHeaderObserver(): void {
-  headerObserver?.disconnect();
-  headerObserver = null;
-}
-
-function setupHeaderObserver(): void {
-  disconnectHeaderObserver();
-  showStickyNav.value = false;
-
-  const root = containerRef.value;
-  const sentinel = headerSentinelRef.value;
-  if (!root || !sentinel) return;
-
-  headerObserver = new IntersectionObserver(
-    ([entry]) => {
-      if (entry) showStickyNav.value = !entry.isIntersecting;
-    },
-    { root, threshold: 0 },
-  );
-  headerObserver.observe(sentinel);
-}
+const showStickyNav = useStickyWhileScrolled(containerRef, headerSentinelRef, { enabled: isOpen });
 
 watch(
   () => [props.element?.number, isOpen.value] as const,
   async ([num, open]) => {
-    if (!open || !num) {
-      showStickyNav.value = false;
-      disconnectHeaderObserver();
-      return;
-    }
+    if (!open || !num) return;
+    showStickyNav.value = false;
     await nextTick();
     containerRef.value?.scrollTo(0, 0);
-    await nextTick(() => setupHeaderObserver());
   },
   { immediate: true },
 );
-
-onBeforeUnmount(() => {
-  disconnectHeaderObserver();
-});
 
 // Only ever called from the watch below, right after it's already confirmed num/sections.value.length are truthy.
 function applyDefaultCollapsedSections(): void {
