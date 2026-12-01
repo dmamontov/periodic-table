@@ -11,9 +11,9 @@ import {
   resolveLegendLabel,
 } from '../utils/locale';
 import { catalog } from '../catalog/current';
-import ru from './lang/ru';
-import en from './lang/en';
-import zh from './lang/zh';
+import ru from './langs/ru';
+import en from './langs/en';
+import zh from './langs/zh';
 import type { Locale, LocaleMessages } from './types';
 
 const STORAGE_KEY = 'periodic-table-locale';

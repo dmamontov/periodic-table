@@ -6,7 +6,7 @@ import type { SectionId } from '../typings/element/section';
  * Configurable colors that carry meaning, not just UI chrome — element category
  * tints, heatmap/property accents, the collection's own accent, and detail-sidebar
  * section accents. General UI theme colors (backgrounds, text, borders) live in
- * src/style.css as light/dark CSS custom properties instead, since those need a
+ * src/styles/index.css as light/dark CSS custom properties instead, since those need a
  * per-theme pair; the colors here are used as-is in both themes.
  */
 

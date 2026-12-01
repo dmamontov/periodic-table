@@ -1,4 +1,4 @@
-import './style.css';
+import './styles/index.css';
 import { initializeCatalog } from './catalog/current';
 import { catalogClient } from './catalog/network';
 import { fetchCatalog, readOfflineCatalog, synchronizeCatalog } from './catalog/offline';
