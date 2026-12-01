@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue';
-import { useDismissibleFlyout } from '../../composables/useDismissibleFlyout';
+import { useDismissibleFlyout } from '../../hooks/useDismissibleFlyout';
 
 const props = defineProps<{
   toggleAriaLabel: string;

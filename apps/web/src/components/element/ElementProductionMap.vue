@@ -3,7 +3,7 @@ import { SvgMap } from 'vue-svg-map';
 import WorldMap from '@svg-maps/world';
 import type { Location } from 'vue-svg-map';
 import type { ProductionCountryEntry } from '../../types/element/detail';
-import { useHoverAnchoredTooltip } from '../../composables/useHoverAnchoredTooltip';
+import { useHoverAnchoredTooltip } from '../../hooks/useHoverAnchoredTooltip';
 import { useLocale } from '../../locales';
 import TooltipBubble from '../common/TooltipBubble.vue';
 

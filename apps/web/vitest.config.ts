@@ -44,7 +44,7 @@ export default defineConfig({
       include: [
         'src/catalog/**/*.ts',
         'src/utils/**/*.ts',
-        'src/composables/**/*.ts',
+        'src/hooks/**/*.ts',
         'src/locales/**/*.ts',
         'src/theme/**/*.ts',
         'src/components/common/**/*.vue',

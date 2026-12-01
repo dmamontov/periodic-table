@@ -7,7 +7,7 @@ vi.mock('../../src/utils/element/detail', () => ({
   getElementDetail: vi.fn((number: number) => (number === 1 ? ({ symbol: 'H' } as ElementDetail) : null)),
 }));
 
-const { useElementDetail } = await import('../../src/composables/useElementDetail');
+const { useElementDetail } = await import('../../src/hooks/useElementDetail');
 
 const HYDROGEN = { number: 1, symbol: 'H' } as Element;
 const UNKNOWN = { number: 999, symbol: 'Xx' } as Element;

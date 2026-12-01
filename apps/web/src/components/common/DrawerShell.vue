@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { toRef, useTemplateRef } from 'vue';
-import { useModalFocusTrap } from '../../composables/useModalFocusTrap';
+import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
 
 const props = defineProps<{
   isOpen: boolean;

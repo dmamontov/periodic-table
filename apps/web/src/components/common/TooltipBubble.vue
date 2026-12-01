@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { useDismissibleTooltip } from '../../composables/useDismissibleTooltip';
+import type { useDismissibleTooltip } from '../../hooks/useDismissibleTooltip';
 
 defineProps<{ tooltip: ReturnType<typeof useDismissibleTooltip> }>();
 </script>

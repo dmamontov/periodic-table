@@ -26,7 +26,7 @@ vi.mock('../../src/utils/collection/spectrumChart', () => ({
   formatSpectrumCpsLabel: vi.fn(() => 'CPS'),
 }));
 
-const { useSpectrumDisplay } = await import('../../src/composables/useSpectrumDisplay');
+const { useSpectrumDisplay } = await import('../../src/hooks/useSpectrumDisplay');
 const spectrumChart = await import('../../src/utils/collection/spectrumChart');
 
 const SPECTRUM = { channels: [] } as unknown as CollectionSpectrumData;

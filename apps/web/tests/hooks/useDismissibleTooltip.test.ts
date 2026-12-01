@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
-import { useDismissibleTooltip } from '../../src/composables/useDismissibleTooltip';
+import { useDismissibleTooltip } from '../../src/hooks/useDismissibleTooltip';
 import { withSetup } from '../helpers/withSetup';
 
 function makeRoot(rect: Partial<DOMRect> = {}) {

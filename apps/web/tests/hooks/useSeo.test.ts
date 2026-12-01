@@ -10,7 +10,7 @@ vi.mock('../../src/config/site', () => ({
   siteUrl: 'https://periodic.example',
 }));
 
-const { useSeo } = await import('../../src/composables/useSeo');
+const { useSeo } = await import('../../src/hooks/useSeo');
 
 const MESSAGES = {
   elements: { H: 'Hydrogen' },

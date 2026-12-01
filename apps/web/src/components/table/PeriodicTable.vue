@@ -14,7 +14,7 @@ import {
 } from '../../utils/heatmap';
 import type { HeatmapId } from '../../types/heatmap';
 import { readStorage, writeStorage } from '../../utils/storage';
-import { useSeo } from '../../composables/useSeo';
+import { useSeo } from '../../hooks/useSeo';
 import { useLocale } from '../../locales';
 import ElementCell from './ElementCell.vue';
 import EmptyCell from './EmptyCell.vue';

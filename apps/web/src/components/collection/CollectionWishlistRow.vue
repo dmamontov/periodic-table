@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue';
 import { useLocale } from '../../locales';
-import { useDismissibleTooltip } from '../../composables/useDismissibleTooltip';
+import { useDismissibleTooltip } from '../../hooks/useDismissibleTooltip';
 import { COLLECTION_COLOR, WISHLIST_UPGRADE_COLOR } from '../../theme/colors';
 import type { WishlistStatus } from '../../types/collection/collection';
 import AppIcon from '../common/AppIcon.vue';

@@ -122,7 +122,7 @@ vi.mock('../../../src/utils/collection/peakArea', async (importOriginal) => ({
     })),
 }));
 
-vi.mock('../../../src/composables/useSpectrumDisplay', () => ({
+vi.mock('../../../src/hooks/useSpectrumDisplay', () => ({
   useSpectrumDisplay: (
     data: Ref<CollectionSpectrumData | null>,
     spectrumId: Ref<string | undefined>,
