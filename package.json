@@ -1,6 +1,6 @@
 {
   "name": "periodic-table-monorepo",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "private": true,
   "packageManager": "pnpm@10.17.1",
   "scripts": {
