@@ -15,6 +15,7 @@ import {
   resolveSourceType,
 } from '../../utils/collection/labels';
 import { formatDecayChainHtml, formatIsotopeHtml, formatSpectrumOriginHtml } from '../../utils/element/isotopes';
+import { sanitizeHtml } from '../../utils/sanitizeHtml';
 import { resolveLocalizedLabel, type LocalizedLabel } from '../../utils/localizedLabel';
 import CollectionGammaSpectrum from '../collection/CollectionGammaSpectrum.vue';
 import ElementSpectrumHeading from '../collection/ElementSpectrumHeading.vue';
@@ -92,7 +93,7 @@ function manufactureDateLabel(entry: TimelineEntry): string {
 }
 
 function isotopeHtml(entry: TimelineEntry): string {
-  return formatIsotopeHtml(props.element.symbol, entry.radioactive?.isotope);
+  return sanitizeHtml(formatIsotopeHtml(props.element.symbol, entry.radioactive?.isotope));
 }
 
 function sourceTypeLabel(entry: TimelineEntry): string {
@@ -101,11 +102,15 @@ function sourceTypeLabel(entry: TimelineEntry): string {
 }
 
 function decayChainHtml(entry: TimelineEntry): string {
-  return formatDecayChainHtml(props.element.symbol, entry.radioactive?.isotope, entry.radioactive?.decayParent);
+  return sanitizeHtml(
+    formatDecayChainHtml(props.element.symbol, entry.radioactive?.isotope, entry.radioactive?.decayParent),
+  );
 }
 
 function spectrumOriginHtml(entry: TimelineEntry): string {
-  return formatSpectrumOriginHtml(props.element.symbol, entry.radioactive?.isotope, entry.radioactive?.decayParent);
+  return sanitizeHtml(
+    formatSpectrumOriginHtml(props.element.symbol, entry.radioactive?.isotope, entry.radioactive?.decayParent),
+  );
 }
 
 function spectrumSampleLabel(entry: TimelineEntry): string {

@@ -77,6 +77,18 @@ const NO_HISTORY_FIELD_ELEMENT: Element = {
   collection: {},
 };
 
+const SANITIZE_ELEMENT: Element = {
+  ...RICH_ELEMENT,
+  collection: {
+    ...RICH_ELEMENT.collection!,
+    radioactive: {
+      isotope: '226<img src=x onerror=alert(1)>',
+      sourceType: 'secondary',
+      decayParent: [{ symbol: 'U', isotope: '238<script>alert(1)</script>' }],
+    },
+  },
+};
+
 function mountModal(element: Element) {
   return mountComponent(ElementCollectionHistoryModal, {
     props: { element, elementName: 'Radium', displaySymbol: 'Ra' },
@@ -219,6 +231,26 @@ describe('ElementCollectionHistoryModal', () => {
     const wrapper = mountModal(NO_HISTORY_FIELD_ELEMENT);
     await wrapper.find('.element-collection-history-trigger').trigger('click');
     expect(document.body.querySelectorAll('.collection-history-modal__entry')).toHaveLength(1);
+  });
+
+  it('sanitizes isotope, decay chain, and spectrum origin html rendered in the modal', async () => {
+    const wrapper = mountModal(SANITIZE_ELEMENT);
+    await wrapper.find('.element-collection-history-trigger').trigger('click');
+
+    const factValues = Array.from(document.body.querySelectorAll('.collection-history-modal__fact-value')).map(
+      (el) => el.innerHTML,
+    );
+    expect(factValues.some((html) => html.includes('<sup class="collection-isotope-mass">226</sup>Ra'))).toBe(true);
+    expect(factValues.some((html) => html.includes('<sup class="collection-isotope-mass">238</sup>U'))).toBe(true);
+    for (const html of factValues) {
+      expect(html).not.toContain('<script>');
+      expect(html).not.toContain('onerror');
+    }
+
+    const originHtml = wrapper.findComponent({ name: 'CollectionGammaSpectrum' }).props('originHtml') as string;
+    expect(originHtml).toContain('<sup class="collection-isotope-mass">238</sup>U');
+    expect(originHtml).not.toContain('<script>');
+    expect(originHtml).not.toContain('onerror');
   });
 
   it('passes spectrum data and sibling indices to CollectionGammaSpectrum for entries with a spectrum id', async () => {
