@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
+import { constants as zlibConstants } from 'node:zlib';
 import { defineConfig, loadEnv } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import { compression, defineAlgorithm } from 'vite-plugin-compression2';
 import { VitePWA } from 'vite-plugin-pwa';
 import { catalogRoutes, catalogServicePath } from './src/catalog/routes';
 
@@ -108,6 +110,16 @@ export default defineConfig(({ mode }) => {
         devOptions: {
           enabled: false,
         },
+      }),
+      compression({
+        include: [/\.(html|xml|css|json|js|mjs|svg|yaml|yml|toml|webmanifest)$/],
+        algorithms: [
+          defineAlgorithm('gzip', { level: 9 }),
+          defineAlgorithm('brotliCompress', {
+            params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 11 },
+          }),
+        ],
+        threshold: 1024,
       }),
     ],
   };
