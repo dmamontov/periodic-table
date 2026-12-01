@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, toRef, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, ref, toRef, useTemplateRef, watch } from 'vue';
 import type { Element } from '../../typings/element/element';
 import type { DetailSection } from '../../typings/element/section';
 import { useLocale } from '../../locales';
 import { useTheme } from '../../theme';
 import { COLLECTION_COLOR, RADIOACTIVE_COLOR, WEAK_RADIOACTIVE_COLOR } from '../../theme/colors';
 import { useElementDetail } from '../../hooks/useElementDetail';
+import { useElementShare } from '../../hooks/useElementShare';
 import { useStickyWhileScrolled } from '../../hooks/useStickyWhileScrolled';
 import { getElementImageUrl, getGridStructureImageUrlByNum, hasElementImage } from '../../utils/element/assets';
 import { getElementRouteSymbol, isElementRadioactive, isElementWeaklyRadioactive } from '../../utils/element/lookup';
@@ -149,36 +150,12 @@ const shareIconColor = computed(() => (resolvedTheme.value === 'dark' ? '#ffffff
 
 const shareUrl = computed(() => `${siteUrl}/element/${getElementRouteSymbol(currentElement.value.symbol)}`);
 
-const shareCopied = ref(false);
-const shareAriaLabel = computed(() => (shareCopied.value ? tSidebar('shareCopied') : tSidebar('share')));
-let shareCopiedTimeout: ReturnType<typeof setTimeout> | undefined;
+const { share, copied } = useElementShare(() => ({
+  url: shareUrl.value,
+  title: `${elementName.value} (${displaySymbol.value}) — ${resolveLocalizedLabel(siteTitle, locale.value)}`,
+}));
 
-async function share(): Promise<void> {
-  const url = shareUrl.value;
-  const title = `${elementName.value} (${displaySymbol.value}) — ${resolveLocalizedLabel(siteTitle, locale.value)}`;
-
-  if (navigator.share) {
-    try {
-      await navigator.share({ title, url });
-    } catch {
-      // user dismissed the native share sheet — not an error
-    }
-    return;
-  }
-
-  try {
-    await navigator.clipboard.writeText(url);
-  } catch {
-    return;
-  }
-  shareCopied.value = true;
-  clearTimeout(shareCopiedTimeout);
-  shareCopiedTimeout = setTimeout(() => {
-    shareCopied.value = false;
-  }, 1500);
-}
-
-onBeforeUnmount(() => clearTimeout(shareCopiedTimeout));
+const shareAriaLabel = computed(() => (copied.value ? tSidebar('shareCopied') : tSidebar('share')));
 
 const collapsedSections = ref<Set<string>>(new Set());
 let lastCollapsedForElement: number | undefined;
@@ -277,7 +254,7 @@ function toggleSection(sectionKey: string): void {
           :youtube-label="tSidebar('youtube')"
           :wikipedia-label="tSidebar('wikipedia')"
           :share-aria-label="shareAriaLabel"
-          :share-copied="shareCopied"
+          :share-copied="copied"
           @share="share"
         />
       </div>
@@ -304,7 +281,7 @@ function toggleSection(sectionKey: string): void {
               :youtube-label="tSidebar('youtube')"
               :wikipedia-label="tSidebar('wikipedia')"
               :share-aria-label="shareAriaLabel"
-              :share-copied="shareCopied"
+              :share-copied="copied"
               :share-icon-color="shareIconColor"
               @share="share"
             />
