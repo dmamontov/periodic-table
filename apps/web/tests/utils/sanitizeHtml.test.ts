@@ -24,7 +24,13 @@ describe('sanitizeHtml', () => {
     expect(sanitizeHtml('<sup onclick="alert(1)">210</sup>')).toBe('<sup>210</sup>');
   });
 
-  it('removes a tags with their content because they are not allowlisted', () => {
+  it('keeps the remaining allowlisted tags sub, strong, span, i and em', () => {
+    expect(sanitizeHtml('<sub>3</sub>PO<sub>4</sub> и <strong>жирный</strong>, <span>обёртка</span>, <i>и</i> <em>эм</em>')).toBe(
+      '<sub>3</sub>PO<sub>4</sub> и <strong>жирный</strong>, <span>обёртка</span>, <i>и</i> <em>эм</em>',
+    );
+  });
+
+  it('unwraps tags that are not allowlisted, keeping their text', () => {
     expect(sanitizeHtml('<a href="javascript:alert(1)">x</a>')).toBe('x');
   });
 

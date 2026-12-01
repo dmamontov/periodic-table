@@ -1,7 +1,7 @@
 import DOMPurify from 'dompurify';
 
-/** Tags the app's own generated markup uses (isotope superscripts, inline emphasis, line breaks). */
-const ALLOWED_TAGS = ['sup', 'b', 'br'];
+/** Tags the app's generated markup uses now and in planned render sites. */
+const ALLOWED_TAGS = ['sup', 'sub', 'br', 'b', 'i', 'em', 'strong', 'span'];
 
 /** Class is the only attribute the generated markup carries. */
 const ALLOWED_ATTR = ['class'];
