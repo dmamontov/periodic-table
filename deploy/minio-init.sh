@@ -2,8 +2,10 @@
 set -eu
 
 export MC_CONFIG_DIR=/tmp/mc
-root_password=''
-IFS= read -r root_password < /run/secrets/minio_root_password || test -n "$root_password"
+root_password="${MINIO_ROOT_PASSWORD:-}"
+if [ -z "$root_password" ] && [ -f /run/secrets/minio_root_password ]; then
+    IFS= read -r root_password < /run/secrets/minio_root_password || test -n "$root_password"
+fi
 test -n "$root_password"
 
 mc alias set --api S3v4 storage "$S3_ENDPOINT" "$MINIO_ROOT_USER" "$root_password" >/dev/null
