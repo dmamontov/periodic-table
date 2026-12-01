@@ -2,15 +2,39 @@
 set -eu
 
 export MC_CONFIG_DIR=/tmp/mc
+
+mc_retry() {
+    attempt=1
+    while :; do
+        if output=$("$@" 2>&1); then
+            printf '%s\n' "$output"
+            return 0
+        fi
+        case "$output" in
+            *"connection refused"* | *"Connection refused"* | *"connection reset"*) ;;
+            *)
+                printf '%s\n' "$output" >&2
+                return 1
+                ;;
+        esac
+        if [ "$attempt" -ge 45 ]; then
+            printf '%s\n' "$output" >&2
+            return 1
+        fi
+        attempt=$((attempt + 1))
+        sleep 2
+    done
+}
+
 root_password="${MINIO_ROOT_PASSWORD:-}"
 if [ -z "$root_password" ] && [ -f /run/secrets/minio_root_password ]; then
     IFS= read -r root_password < /run/secrets/minio_root_password || test -n "$root_password"
 fi
 test -n "$root_password"
 
-mc alias set --api S3v4 storage "$S3_ENDPOINT" "$MINIO_ROOT_USER" "$root_password" >/dev/null
-mc ping --exit --error-count 45 --interval 2 storage >/dev/null
-mc ready storage
+mc_retry mc alias set --api S3v4 storage "$S3_ENDPOINT" "$MINIO_ROOT_USER" "$root_password" >/dev/null
+mc_retry mc ping --exit --error-count 45 --interval 2 storage >/dev/null
+mc_retry mc ready storage
 
 aws_value() {
     awk -F '=' -v key="$1" '
@@ -33,7 +57,7 @@ test "$reader_key" != "$writer_key"
 test "$reader_key" != "$MINIO_ROOT_USER"
 test "$writer_key" != "$MINIO_ROOT_USER"
 
-mc mb --ignore-existing "storage/$S3_BUCKET"
+mc_retry mc mb --ignore-existing "storage/$S3_BUCKET"
 
 configure_user() {
     role="$1" key="$2" credentials="$3" write_action="$4"
@@ -45,9 +69,9 @@ configure_user() {
         '{ "Effect":"Allow","Action":["s3:GetBucketLocation","s3:ListBucket"],"Resource":["arn:aws:s3:::'"$S3_BUCKET"'"] },' \
         '{ "Effect":"Allow","Action":["s3:GetObject"'"$write_action"'],"Resource":["arn:aws:s3:::'"$S3_BUCKET"'/catalog/*"] }' \
         ']}' > "/tmp/$role.json"
-    mc admin policy create storage "$role" "/tmp/$role.json"
-    mc admin user add storage "$key" "$secret"
-    if ! output=$(mc --json admin policy attach storage "$role" --user "$key" 2>&1); then
+    mc_retry mc admin policy create storage "$role" "/tmp/$role.json" >/dev/null
+    mc_retry mc admin user add storage "$key" "$secret" >/dev/null
+    if ! output=$(mc_retry mc --json admin policy attach storage "$role" --user "$key"); then
         case "$output" in
             *XMinioAdminPolicyChangeAlreadyApplied*) ;;
             *) printf '%s\n' "$output" >&2; exit 1 ;;
