@@ -479,7 +479,7 @@ function onBackdropClick(event: MouseEvent): void {
 
 .collection-gamma-spectrum__skeleton-caption {
   width: 60%;
-  height: 11px;
+  height: 14px;
   margin-top: 5px;
   border-radius: 3px;
   background: var(--color-bg-muted);
