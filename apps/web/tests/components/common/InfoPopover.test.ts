@@ -125,6 +125,33 @@ describe('InfoPopover', () => {
     expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
   });
 
+  it('closes once when the open trigger is pointerdowned and then clicked', async () => {
+    const warnSpy = spyOnConsoleWarn();
+    // attachTo: the sequence under test is reka's document-level outside-dismiss plus the trigger's
+    // own click toggle, so the trigger must be connected for its pointerdown to reach the document
+    // (VTU's default container is detached, and detached events never reach document listeners).
+    const wrapper = mountComponent(Harness, { attachTo: document.body });
+    await flush();
+    const trigger = wrapper.find('[data-testid="trigger"]');
+    await trigger.trigger('click');
+    await flush();
+    expect(document.body.querySelector('.info-tooltip__bubble')).not.toBeNull();
+
+    // A real browser delivers pointerdown on the open trigger before its click. An outside-dismiss
+    // on that pointerdown would let the click's own toggle re-open a just-dismissed popover
+    // instead of closing it; InfoPopover preventDefaults the dismissal and the click closes once.
+    trigger.element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await flush();
+    expect(document.body.querySelector('.info-tooltip__bubble')).not.toBeNull();
+
+    await trigger.trigger('click');
+    await flush();
+    expect(document.body.querySelector('.info-tooltip__bubble')).toBeNull();
+
+    expectNoRekaWarnings(warnSpy);
+    warnSpy.mockRestore();
+  });
+
   it('closes on a pointerdown on the open bubble itself, and re-opens from the trigger', async () => {
     const warnSpy = spyOnConsoleWarn();
     const wrapper = await mountHarness();
