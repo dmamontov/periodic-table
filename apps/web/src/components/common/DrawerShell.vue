@@ -76,8 +76,6 @@ function onBackdropClick(event: MouseEvent): void {
   z-index: 210;
   width: min(400px, 100vw);
   height: 100vh;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
   box-sizing: border-box;
   background: var(--color-bg);
   border-left: 1px solid var(--color-border);

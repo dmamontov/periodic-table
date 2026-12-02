@@ -4,20 +4,23 @@
       window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone
     if (!standalone) return
     document.documentElement.classList.add('pwa-standalone')
-    var meta = document.querySelector('meta[name="viewport"]')
-    if (meta) {
-      var keys = meta.content.split(',').map(function (part) {
-        return part.trim().toLowerCase()
-      })
-      var has = function (key) {
-        for (var i = 0; i < keys.length; i++) {
-          if (keys[i] === key || keys[i].indexOf(key + '=') === 0) return true
+    var iosStandalone = !!window.navigator.standalone
+    if (!iosStandalone) {
+      var meta = document.querySelector('meta[name="viewport"]')
+      if (meta) {
+        var keys = meta.content.split(',').map(function (part) {
+          return part.trim().toLowerCase()
+        })
+        var has = function (key) {
+          for (var i = 0; i < keys.length; i++) {
+            if (keys[i] === key || keys[i].indexOf(key + '=') === 0) return true
+          }
+          return false
         }
-        return false
+        if (!has('user-scalable')) keys.push('user-scalable=no')
+        if (!has('maximum-scale')) keys.push('maximum-scale=1')
+        meta.content = keys.join(', ')
       }
-      if (!has('user-scalable')) keys.push('user-scalable=no')
-      if (!has('maximum-scale')) keys.push('maximum-scale=1')
-      meta.content = keys.join(', ')
     }
     var stop = function (e) {
       e.preventDefault()

@@ -22,3 +22,31 @@ describe('standalone mode before Vue mounts', () => {
     expect(add.mock.calls).toEqual(expected ? [['pwa-standalone']] : []);
   });
 });
+
+describe('viewport meta mutation', () => {
+  const loadWithMeta = (navigatorValue: Record<string, unknown>) => {
+    const add = vi.fn();
+    const meta = { content: 'width=device-width, initial-scale=1' };
+    const querySelector = vi.fn(() => meta);
+
+    runInNewContext(script, {
+      document: { documentElement: { classList: { add } }, querySelector },
+      window: { matchMedia: vi.fn(() => ({ matches: true })), navigator: navigatorValue },
+    });
+
+    return { add, meta, querySelector };
+  };
+
+  it('leaves the meta untouched on ios standalone', () => {
+    const env = loadWithMeta({ standalone: true });
+    expect(env.add).toHaveBeenCalledWith('pwa-standalone');
+    expect(env.querySelector).not.toHaveBeenCalled();
+    expect(env.meta.content).toBe('width=device-width, initial-scale=1');
+  });
+
+  it('appends the scaling keys on android-like standalone', () => {
+    const env = loadWithMeta({});
+    expect(env.querySelector).toHaveBeenCalledWith('meta[name="viewport"]');
+    expect(env.meta.content).toBe('width=device-width, initial-scale=1, user-scalable=no, maximum-scale=1');
+  });
+});

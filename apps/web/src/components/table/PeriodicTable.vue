@@ -296,8 +296,7 @@ function heatmapCellValue(number: number): string | undefined {
 <style scoped>
 .periodic-table {
   /* Period labels extend left of column 1; 18.2 = 18 columns + 0.2 gutter */
-  --table-safe-width: calc(100svw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
-  --cell-size: min(76px, calc((var(--table-safe-width) - 32px) / 18.2));
+  --cell-size: min(76px, calc((100svw - 32px) / 18.2));
   --cell-corner-radius: calc(var(--cell-size) * 0.09);
   --table-width: calc(var(--cell-size) * 18);
   --label-font-size: calc(var(--cell-size) * 0.14);
@@ -307,8 +306,7 @@ function heatmapCellValue(number: number): string | undefined {
   width: 100%;
   max-width: 1480px;
   margin: 0 auto;
-  padding: var(--layout-section-gap) max(16px, env(safe-area-inset-right, 0px)) var(--layout-section-gap)
-    max(16px, env(safe-area-inset-left, 0px));
+  padding: var(--layout-section-gap) 16px;
 }
 
 .periodic-table--heatmap :deep(.element-cell__surface:not(.element-cell__surface--dimmed)) {
@@ -411,8 +409,7 @@ function heatmapCellValue(number: number): string | undefined {
 
 @media (max-width: 900px) {
   .periodic-table {
-    padding: var(--layout-section-gap) max(8px, env(safe-area-inset-right, 0px)) var(--layout-section-gap)
-      max(8px, env(safe-area-inset-left, 0px));
+    padding: var(--layout-section-gap) 8px var(--layout-section-gap) 8px;
   }
 
   .periodic-table__viewport {
@@ -449,9 +446,9 @@ function heatmapCellValue(number: number): string | undefined {
 
 @media (orientation: landscape) and (max-width: 960px) {
   .periodic-table {
-    --cell-size: calc((var(--table-safe-width) - 8px) / 18.2);
+    --cell-size: calc((100svw - 8px) / 18.2);
     --table-width: calc(var(--cell-size) * 18);
-    padding: 4px max(4px, env(safe-area-inset-right, 0px)) 4px max(4px, env(safe-area-inset-left, 0px));
+    padding: 4px;
   }
 
   .periodic-table__viewport {
