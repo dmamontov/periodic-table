@@ -42,6 +42,7 @@ const stubWithListeners = (stub: OrientationStub, mode: 'addEventListener' | 'ad
 
 const runScript = (options: {
   standalone?: boolean;
+  displayMode?: boolean;
   orientation: OrientationStub;
   listenerMode?: 'addEventListener' | 'addListener' | 'none';
   metaContent?: string | null;
@@ -56,7 +57,9 @@ const runScript = (options: {
     document: { documentElement: { classList: { add } }, querySelector },
     window: {
       matchMedia: vi.fn((query: string) =>
-        query === '(orientation: landscape)' ? orientationQuery : { matches: !!options.standalone },
+        query === '(orientation: landscape)'
+          ? orientationQuery
+          : { matches: options.displayMode ?? !!options.standalone },
       ),
       addEventListener: windowAddEventListener,
       navigator: { standalone: options.standalone },
@@ -175,5 +178,26 @@ describe('landscape viewport-fit cover', () => {
   it('skips the cover toggle when the meta is missing', () => {
     const env = runScript({ standalone: true, orientation: createOrientationStub(true), metaContent: null });
     expect(env.add).toHaveBeenCalledWith('pwa-standalone');
+  });
+
+  it('composes the android scaling keys with the landscape cover toggle', () => {
+    const orientation = createOrientationStub(false);
+    const env = runScript({
+      displayMode: true,
+      orientation,
+      metaContent: 'width=device-width, initial-scale=1.0',
+    });
+
+    expect(env.meta.content).toBe('width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1');
+
+    orientation.matches = true;
+    fireChange(orientation);
+    expect(env.meta.content).toBe(
+      'width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1, viewport-fit=cover',
+    );
+
+    orientation.matches = false;
+    fireChange(orientation);
+    expect(env.meta.content).toBe('width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1');
   });
 });

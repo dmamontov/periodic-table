@@ -29,7 +29,7 @@
         var parts = meta.content.split(',').map(function (p) {
           return p.trim()
         }).filter(function (p) {
-          return p && p.indexOf('viewport-fit') !== 0
+          return p && p.toLowerCase().indexOf('viewport-fit') !== 0
         })
         if (landscape) parts.push('viewport-fit=cover')
         meta.content = parts.join(', ')
