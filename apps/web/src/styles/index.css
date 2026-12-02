@@ -201,7 +201,7 @@ body {
   max-width: 100vw;
   overflow-x: hidden;
   box-sizing: border-box;
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--pwa-safe-top, env(safe-area-inset-top, 0px));
 }
 
 @media (max-width: 900px), ((orientation: landscape) and (max-width: 960px)) {
@@ -235,6 +235,24 @@ html.pwa-standalone .pwa-status-bar {
 @media (orientation: landscape) and (max-width: 960px) {
   #app {
     padding-top: max(var(--mobile-landscape-top), env(safe-area-inset-top, 0px));
+  }
+}
+
+@media (orientation: portrait) and (width: 440px) {
+  html.pwa-iphone {
+    --pwa-safe-top: max(62px, env(safe-area-inset-top, 0px));
+  }
+
+  html.pwa-iphone .pwa-status-bar {
+    height: var(--pwa-safe-top);
+    background-clip: border-box;
+    pointer-events: auto;
+  }
+}
+
+@media (orientation: landscape) and (max-width: 960px) {
+  html.pwa-iphone #app {
+    padding-top: var(--mobile-landscape-top);
   }
 }
 

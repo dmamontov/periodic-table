@@ -44,6 +44,12 @@ describe('viewport meta mutation', () => {
     expect(env.meta.content).toBe('width=device-width, initial-scale=1');
   });
 
+  it('selects the iPhone layout before mount only for an installed iPhone app', () => {
+    expect(loadWithMeta({ standalone: true, userAgent: 'iPhone' }).add).toHaveBeenCalledWith('pwa-iphone');
+    expect(loadWithMeta({ standalone: true, userAgent: 'iPad' }).add).not.toHaveBeenCalledWith('pwa-iphone');
+    expect(loadWithMeta({ userAgent: 'iPhone' }).add).not.toHaveBeenCalledWith('pwa-iphone');
+  });
+
   it('appends the scaling keys on android-like standalone', () => {
     const env = loadWithMeta({});
     expect(env.querySelector).toHaveBeenCalledWith('meta[name="viewport"]');

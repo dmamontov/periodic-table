@@ -71,11 +71,11 @@ function onBackdropClick(event: MouseEvent): void {
 
 .drawer-shell {
   position: fixed;
-  top: 0;
+  top: var(--pwa-safe-top, 0px);
   right: 0;
   z-index: 210;
   width: min(400px, 100vw);
-  height: 100vh;
+  height: calc(100vh - var(--pwa-safe-top, 0px));
   box-sizing: border-box;
   background: var(--color-bg);
   border-left: 1px solid var(--color-border);

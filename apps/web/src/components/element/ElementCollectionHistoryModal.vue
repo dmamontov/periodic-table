@@ -380,11 +380,11 @@ function onBackdropClick(event: MouseEvent): void {
 
 .collection-history-modal {
   position: fixed;
-  top: 50%;
+  top: calc(50% + var(--pwa-safe-top, 0px) / 2);
   left: 50%;
   z-index: 310;
   width: min(560px, 94vw);
-  max-height: 86vh;
+  max-height: calc(86vh - var(--pwa-safe-top, 0px));
   padding: 20px;
   box-sizing: border-box;
   background: var(--color-bg-elevated);

@@ -5,6 +5,9 @@
     if (!standalone) return
     document.documentElement.classList.add('pwa-standalone')
     var iosStandalone = !!window.navigator.standalone
+    if (iosStandalone && /iPhone/.test(window.navigator.userAgent)) {
+      document.documentElement.classList.add('pwa-iphone')
+    }
     if (!iosStandalone) {
       var meta = document.querySelector('meta[name="viewport"]')
       if (meta) {

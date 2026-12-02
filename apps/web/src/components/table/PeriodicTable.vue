@@ -452,6 +452,11 @@ function heatmapCellValue(number: number): string | undefined {
     padding: 4px max(4px, env(safe-area-inset-right, 0px)) 4px max(4px, env(safe-area-inset-left, 0px));
   }
 
+  html.pwa-iphone .periodic-table {
+    --table-safe-width: 100vw;
+    padding-inline: 4px;
+  }
+
   .periodic-table__viewport {
     padding-right: 4px;
     padding-left: max(4px, var(--period-gutter));
