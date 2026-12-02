@@ -110,7 +110,7 @@ const { messages } = useLocale();
 
 @media (orientation: landscape) and (max-width: 960px) {
   .app-header {
-    padding: 6px 8px 0 8px;
+    padding: 6px max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
   }
 
   .app-header__inner {

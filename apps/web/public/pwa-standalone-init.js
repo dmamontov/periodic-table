@@ -22,6 +22,25 @@
         meta.content = keys.join(', ')
       }
     }
+    var meta = document.querySelector('meta[name="viewport"]')
+    if (meta) {
+      var applyCover = function () {
+        var landscape = window.matchMedia('(orientation: landscape)').matches
+        var parts = meta.content.split(',').map(function (p) {
+          return p.trim()
+        }).filter(function (p) {
+          return p && p.indexOf('viewport-fit') !== 0
+        })
+        if (landscape) parts.push('viewport-fit=cover')
+        meta.content = parts.join(', ')
+      }
+      applyCover()
+      var mql = window.matchMedia('(orientation: landscape)')
+      if (mql.addEventListener) mql.addEventListener('change', applyCover)
+      else if (mql.addListener) mql.addListener(applyCover)
+      window.addEventListener('orientationchange', applyCover, false)
+      window.addEventListener('resize', applyCover, false)
+    }
     var stop = function (e) {
       e.preventDefault()
     }

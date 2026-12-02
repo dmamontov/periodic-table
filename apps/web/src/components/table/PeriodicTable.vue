@@ -296,7 +296,8 @@ function heatmapCellValue(number: number): string | undefined {
 <style scoped>
 .periodic-table {
   /* Period labels extend left of column 1; 18.2 = 18 columns + 0.2 gutter */
-  --cell-size: min(76px, calc((100svw - 32px) / 18.2));
+  --table-safe-width: calc(100svw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  --cell-size: min(76px, calc((var(--table-safe-width) - 32px) / 18.2));
   --cell-corner-radius: calc(var(--cell-size) * 0.09);
   --table-width: calc(var(--cell-size) * 18);
   --label-font-size: calc(var(--cell-size) * 0.14);
@@ -446,9 +447,9 @@ function heatmapCellValue(number: number): string | undefined {
 
 @media (orientation: landscape) and (max-width: 960px) {
   .periodic-table {
-    --cell-size: calc((100svw - 8px) / 18.2);
+    --cell-size: calc((var(--table-safe-width) - 8px) / 18.2);
     --table-width: calc(var(--cell-size) * 18);
-    padding: 4px;
+    padding: 4px max(4px, env(safe-area-inset-right, 0px)) 4px max(4px, env(safe-area-inset-left, 0px));
   }
 
   .periodic-table__viewport {

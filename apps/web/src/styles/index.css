@@ -233,7 +233,7 @@ html.pwa-standalone .pwa-status-bar {
 
 @media (orientation: landscape) and (max-width: 960px) {
   #app {
-    padding-top: var(--mobile-landscape-top);
+    padding-top: max(var(--mobile-landscape-top), env(safe-area-inset-top, 0px));
   }
 }
 
