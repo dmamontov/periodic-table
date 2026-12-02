@@ -100,7 +100,7 @@ const appVersion = __APP_VERSION__;
 @media (orientation: landscape) and (max-width: 960px) {
   .app-footer {
     gap: 6px;
-    padding: 0 4px 8px 4px;
+    padding: 0 max(4px, env(safe-area-inset-right, 0px)) 8px max(4px, env(safe-area-inset-left, 0px));
   }
 
   .app-footer__text {

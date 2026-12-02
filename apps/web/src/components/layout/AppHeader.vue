@@ -33,7 +33,7 @@ const { messages } = useLocale();
 
 <style scoped>
 .app-header {
-  padding: 10px 16px 0;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
 }
 
 .app-header__inner {
@@ -91,7 +91,7 @@ const { messages } = useLocale();
 
 @media (max-width: 900px) {
   .app-header {
-    padding: 8px 12px 0 12px;
+    padding: 8px max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
   }
 
   .app-header__inner {
@@ -110,7 +110,7 @@ const { messages } = useLocale();
 
 @media (orientation: landscape) and (max-width: 960px) {
   .app-header {
-    padding: 6px 8px 0 8px;
+    padding: 6px max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
   }
 
   .app-header__inner {
