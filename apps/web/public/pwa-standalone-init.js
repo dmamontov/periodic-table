@@ -5,8 +5,24 @@
     if (!standalone) return
     document.documentElement.classList.add('pwa-standalone')
     var iosStandalone = !!window.navigator.standalone
-    if (iosStandalone && /iPhone/.test(window.navigator.userAgent)) {
+    var iphoneStandalone = iosStandalone && /iPhone/.test(window.navigator.userAgent)
+    if (iphoneStandalone) {
       document.documentElement.classList.add('pwa-iphone')
+      var orientation = window.screen.orientation
+      var landscape = window.matchMedia('(orientation: landscape)')
+      var updateCameraSide = function () {
+        var angle = typeof window.orientation === 'number' ? window.orientation : orientation && orientation.angle
+        if (typeof angle !== 'number') return
+        var side = angle === 90 ? 'left' : angle === -90 || angle === 270 ? 'right' : null
+        var root = document.documentElement
+        if (landscape.matches !== !!side) return
+        root.dataset.cameraSide = side || 'portrait'
+      }
+      updateCameraSide()
+      window.addEventListener('orientationchange', updateCameraSide)
+      window.addEventListener('pageshow', updateCameraSide)
+      landscape.addEventListener('change', updateCameraSide)
+      if (orientation) orientation.addEventListener('change', updateCameraSide)
     }
     if (!iosStandalone) {
       var meta = document.querySelector('meta[name="viewport"]')
@@ -69,6 +85,10 @@
         return
       }
       if (dragged) return
+      if (iphoneStandalone && e.target.closest && e.target.closest('button, a[href], input, select, textarea, [role="button"]')) {
+        lastTouch = null
+        return
+      }
       var now = Date.now()
       if (lastTouch && now - lastTouch.time <= 300) {
         var dx = touch.clientX - lastTouch.x

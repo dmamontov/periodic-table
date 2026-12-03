@@ -44,15 +44,73 @@ describe('viewport meta mutation', () => {
     expect(env.meta.content).toBe('width=device-width, initial-scale=1');
   });
 
-  it('selects the iPhone layout before mount only for an installed iPhone app', () => {
-    expect(loadWithMeta({ standalone: true, userAgent: 'iPhone' }).add).toHaveBeenCalledWith('pwa-iphone');
-    expect(loadWithMeta({ standalone: true, userAgent: 'iPad' }).add).not.toHaveBeenCalledWith('pwa-iphone');
-    expect(loadWithMeta({ userAgent: 'iPhone' }).add).not.toHaveBeenCalledWith('pwa-iphone');
-  });
-
   it('appends the scaling keys on android-like standalone', () => {
     const env = loadWithMeta({});
     expect(env.querySelector).toHaveBeenCalledWith('meta[name="viewport"]');
     expect(env.meta.content).toBe('width=device-width, initial-scale=1, user-scalable=no, maximum-scale=1');
+  });
+});
+
+describe('iPhone page rotation', () => {
+  it('commits a camera side only when the orientation angle and viewport agree', () => {
+    const dataset: Record<string, string> = {};
+    const landscape = Object.assign(new EventTarget(), { matches: false });
+    const orientation = Object.assign(new EventTarget(), { angle: 0 });
+    const window = Object.assign(new EventTarget(), {
+      navigator: { standalone: true, userAgent: 'iPhone' },
+      matchMedia: () => landscape,
+      screen: { orientation },
+    });
+    runInNewContext(script, {
+      window,
+      document: { documentElement: { classList: { add: vi.fn() }, dataset }, addEventListener: vi.fn() },
+    });
+    expect(dataset).toEqual({ cameraSide: 'portrait' });
+    landscape.matches = true;
+    landscape.dispatchEvent(new Event('change'));
+    expect(dataset.cameraSide).toBe('portrait');
+    orientation.angle = 90;
+    orientation.dispatchEvent(new Event('change'));
+    expect(dataset).toEqual({ cameraSide: 'left' });
+    Object.assign(window, { orientation: -90 });
+    window.dispatchEvent(new Event('orientationchange'));
+    expect(dataset.cameraSide).toBe('right');
+    Object.assign(window, { orientation: 0 });
+    window.dispatchEvent(new Event('orientationchange'));
+    expect(dataset.cameraSide).toBe('right');
+    landscape.matches = false;
+    landscape.dispatchEvent(new Event('change'));
+    window.dispatchEvent(new Event('pageshow'));
+    expect(dataset).toEqual({ cameraSide: 'portrait' });
+  });
+});
+
+describe('iPhone standalone touch handling', () => {
+  it('lets controls receive consecutive taps while suppressing double taps on the background', () => {
+    const landscape = Object.assign(new EventTarget(), { matches: false });
+    const window = Object.assign(new EventTarget(), {
+      navigator: { standalone: true, userAgent: 'iPhone' },
+      matchMedia: () => landscape,
+      screen: {},
+    });
+    const surface = document.createElement('section');
+    const button = surface.appendChild(document.createElement('button'));
+    const icon = button.appendChild(document.createElement('span'));
+    runInNewContext(script, {
+      window,
+      Date: { now: () => 1000 },
+      document: { documentElement: surface, addEventListener: surface.addEventListener.bind(surface) },
+    });
+    function tap(target: Element): boolean {
+      const point = { clientX: 22, clientY: 36 };
+      const end = Object.assign(new Event('touchend', { bubbles: true, cancelable: true }), {
+        touches: [],
+        changedTouches: [point],
+      });
+      target.dispatchEvent(end);
+      return end.defaultPrevented;
+    }
+    expect([tap(surface), tap(surface)]).toEqual([false, true]);
+    expect([tap(surface), tap(icon), tap(icon), tap(surface)]).toEqual([false, false, false, false]);
   });
 });

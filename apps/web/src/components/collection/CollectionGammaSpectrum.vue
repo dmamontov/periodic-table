@@ -554,11 +554,11 @@ function onBackdropClick(event: MouseEvent): void {
 
 .gamma-spectrum-modal {
   position: fixed;
-  top: calc(50% + var(--pwa-safe-top, 0px) / 2);
+  top: 50%;
   left: 50%;
   z-index: 310;
   width: min(900px, 94vw);
-  max-height: calc(100dvh - 24px - var(--pwa-safe-top, 0px));
+  max-height: calc(100dvh - 24px);
   overflow-y: auto;
   padding: 20px;
   box-sizing: border-box;

@@ -1,4 +1,5 @@
 import './styles/index.css';
+import { trackIphonePortraitOrigin } from './utils/iphonePortraitOrigin';
 import { initializeCatalog } from './catalog/current';
 import { catalogClient } from './catalog/network';
 import { fetchCatalog, readOfflineCatalog, synchronizeCatalog } from './catalog/offline';
@@ -10,6 +11,7 @@ import { setupPwa } from './plugins/pwa';
 async function start() {
   setupPwa();
   const root = document.documentElement;
+  if (root.classList.contains('pwa-iphone')) trackIphonePortraitOrigin();
   const offline = await readOfflineCatalog().catch(() => null);
   const online = async () => {
     const { version } = await catalogClient().getCatalogVersion({});

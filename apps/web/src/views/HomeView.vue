@@ -6,8 +6,10 @@ import CollectionPanel from '../components/collection/CollectionPanel.vue';
 </script>
 
 <template>
-  <AppHeader />
-  <PeriodicTable />
-  <AppFooter />
+  <div class="catalog-page">
+    <AppHeader />
+    <PeriodicTable />
+    <AppFooter />
+  </div>
   <CollectionPanel />
 </template>

@@ -71,11 +71,11 @@ function onBackdropClick(event: MouseEvent): void {
 
 .drawer-shell {
   position: fixed;
-  top: var(--pwa-safe-top, 0px);
+  top: 0;
   right: 0;
   z-index: 210;
   width: min(400px, 100vw);
-  height: calc(100vh - var(--pwa-safe-top, 0px));
+  height: 100vh;
   box-sizing: border-box;
   background: var(--color-bg);
   border-left: 1px solid var(--color-border);
@@ -85,7 +85,30 @@ function onBackdropClick(event: MouseEvent): void {
   overflow: hidden;
 }
 
+html.pwa-iphone .drawer-shell {
+  bottom: 0;
+  height: auto;
+}
+
 .drawer-shell--open {
   transform: translateX(0);
+}
+
+@media (orientation: portrait) {
+  html.pwa-iphone .drawer-shell,
+  html.pwa-iphone .drawer-shell__backdrop {
+    position: absolute;
+    top: var(--pwa-content-top);
+    bottom: auto;
+    height: 100%;
+  }
+
+  html.pwa-iphone .drawer-shell[aria-hidden='true'] {
+    pointer-events: none;
+  }
+
+  html.pwa-iphone .drawer-shell--open {
+    transform: none;
+  }
 }
 </style>
